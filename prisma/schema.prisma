@@ -1,0 +1,361 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  COORDINADOR
+  PROFESOR
+  ESTUDIANTE
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  PROMOTED
+  REPEATED
+  WITHDRAWN
+  TRANSFERRED
+  GRADUATED
+}
+
+enum AttendanceStatus {
+  PRESENT // asistió
+  ABSENT // no asistió
+  LATE // retardo
+  JUSTIFIED // justificado coordinación
+  UNAUTHORIZED // ausencia no autorizada
+}
+
+model Institution {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  name String
+  slug String @unique
+
+  email String?
+  phone String?
+
+  logo String?
+
+  active Boolean @default(true)
+
+  // Relations
+  users       User[]
+  groups      Group[]
+  subjects    Subject[]
+  assignments Assignment[]
+  schoolYears SchoolYear[]
+  enrollments Enrollment[]
+  auditLogs   AuditLog[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@map("institutions")
+}
+
+model User {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  institutionId String?      @db.ObjectId
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+
+  name        String
+  lastname    String
+  email       String
+  document    String
+  role        Role      @default(PROFESOR)
+  active      Boolean   @default(true)
+  lastLoginAt DateTime?
+
+  //Better Auth
+  sessions Session[]
+  accounts Account[]
+
+  //Academic Relations
+  teacherAssignments Assignment[] @relation("TeacherAssignments")
+  enrollments        Enrollment[] @relation("StudentEnrollments")
+  attendances        Attendance[] @relation("StudentAttendances")
+  directedGroups     Group[]      @relation("GroupDirector")
+  auditLogs          AuditLog[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  emailVerified Boolean
+
+  @@unique([institutionId, email])
+  @@unique([institutionId, document])
+  @@index([institutionId])
+  @@index([role])
+  @@map("users")
+}
+
+model SchoolYear {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  name      String // "2025" o "2025-2026"
+  startDate DateTime
+  endDate   DateTime
+
+  active Boolean @default(true) // Solo uno activo por institución a la vez
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  assignments Assignment[]
+  enrollments Enrollment[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("school_years")
+}
+
+model Group {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  name        String
+  description String?
+
+  // Director de curso
+  directorId String? @db.ObjectId
+  director   User?   @relation("GroupDirector", fields: [directorId], references: [id])
+
+  active Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  assignments Assignment[]
+  enrollments Enrollment[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("groups")
+}
+
+model Subject {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  name        String
+  code        String?
+  description String?
+  active      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  assignments Assignment[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("subjects")
+}
+
+model Assignment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  schoolYearId String     @db.ObjectId
+  schoolYear   SchoolYear @relation(fields: [schoolYearId], references: [id])
+
+  groupId String @db.ObjectId
+  group   Group  @relation(fields: [groupId], references: [id])
+
+  subjectId String  @db.ObjectId
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  teacherId String @db.ObjectId
+  teacher   User   @relation("TeacherAssignments", fields: [teacherId], references: [id])
+
+  // Suplencia
+  isSubstitute    Boolean   @default(false)
+  substitutingFor String?   @db.ObjectId
+  substituteFrom  DateTime?
+  substituteTo    DateTime?
+
+  active Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation
+  attendances Attendance[]
+
+  @@unique([groupId, subjectId, schoolYearId, teacherId])
+  @@index([institutionId])
+  @@index([teacherId])
+  @@index([groupId])
+  @@index([schoolYearId])
+  @@map("assignments")
+}
+
+model Enrollment {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  schoolYearId String     @db.ObjectId
+  schoolYear   SchoolYear @relation(fields: [schoolYearId], references: [id])
+
+  studentId String @db.ObjectId
+  student   User   @relation("StudentEnrollments", fields: [studentId], references: [id])
+
+  groupId String @db.ObjectId
+  group   Group  @relation(fields: [groupId], references: [id])
+
+  status EnrollmentStatus @default(ACTIVE)
+
+  // Se llena al cerrar el ciclo escolar
+  closedAt     DateTime?
+  closedBy     String?   @db.ObjectId // userId del coordinador/admin que cerró
+  observations String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Un estudiante solo puede estar en un grupo por ciclo escolar
+  @@unique([studentId, schoolYearId])
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([groupId])
+  @@index([schoolYearId])
+  @@map("enrollments")
+}
+
+model Attendance {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  assignmentId String     @db.ObjectId
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+
+  studentId String @db.ObjectId
+  student   User   @relation("StudentAttendances", fields: [studentId], references: [id])
+
+  // Normalizar siempre a medianoche: 2025-05-08T00:00:00Z
+  date DateTime
+
+  present     AttendanceStatus
+  observation String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  editedAt  DateTime?
+  editedBy  String?   @db.ObjectId
+
+  @@unique([assignmentId, studentId, date])
+  @@index([assignmentId])
+  @@index([studentId])
+  @@index([date])
+  @@map("attendances")
+}
+
+// Better Auth
+model Session {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  expiresAt DateTime
+  token     String   @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ipAddress String?
+  userAgent String?
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Account {
+  id         String @id @default(auto()) @map("_id") @db.ObjectId
+  accountId  String
+  providerId String
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  accessToken  String?
+  refreshToken String?
+  idToken      String?
+
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+
+  scope    String?
+  password String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  identifier String
+  value      String
+  expiresAt  DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("verifications")
+}
+
+// Auditions
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+model AuditLog {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  institutionId String      @db.ObjectId
+  institution   Institution @relation(fields: [institutionId], references: [id])
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  action   AuditAction
+  model    String // "Assignment", "Enrollment", "Group", etc.
+  recordId String // ID del registro afectado
+
+  changes Json? // { before: {...}, after: {...} }
+
+  createdAt DateTime @default(now())
+
+  @@index([institutionId])
+  @@index([userId])
+  @@index([model])
+  @@index([recordId])
+  @@map("audit_logs")
+}

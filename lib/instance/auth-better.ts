@@ -1,0 +1,60 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { prisma } from "../client/prisma";
+
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, {
+    provider: "mongodb",
+  }),
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: false,
+  },
+  user: {
+    additionalFields: {
+      lastname: {
+        type: "string",
+        required: true,
+      },
+      document: {
+        type: "string",
+        required: true,
+      },
+      role: {
+        type: "string",
+        required: true,
+        defaultValue: "PROFESOR",
+      },
+      institutionId: {
+        type: "string",
+        required: false,
+      },
+    },
+  },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 60 * 5, // 5 minutos de caché
+    },
+    expiresIn: 60 * 60 * 24 * 30, // 30 días
+    updateAge: 60 * 60 * 24, // renueva la sesión cada día que use la app
+  },
+  advanced: {
+    cookiePrefix: "asistapp",
+    database: {
+      generateId: false,
+    },
+    cookies: {
+      session_token: {
+        attributes: {
+          httpOnly: true, // JS del navegador no puede leerla
+          secure: true, // Solo se envía por HTTPS
+          sameSite: "lax", // Protege contra CSRF
+          maxAge: 60 * 60 * 8, // 8 horas
+        },
+      },
+    },
+  },
+});
+
+export type Session = typeof auth.$Infer.Session;

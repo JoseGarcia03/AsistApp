@@ -9,8 +9,19 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "AsistApp",
-  description: "Sistema de registro de asistencia escolar",
+  title: {
+    template: "%s | AsistApp",
+    default: "AsistApp - Gestión de Asistencia Escolar",
+  },
+  description:
+    "Sistema integral para el registro y control de asistencia escolar en tiempo real.",
+  keywords: ["asistencia", "colegio", "gestión escolar", "registro de alumnos"],
+  authors: [{ name: "Tu Nombre o Empresa" }],
+  openGraph: {
+    title: "AsistApp",
+    description: "Moderniza el control de asistencia en tu institución.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -19,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="es" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <Toaster
@@ -29,12 +40,13 @@ export default function RootLayout({
           expand={false}
           toastOptions={{
             style: {
-              background: "white",
-              color: "#111",
-              border: "1px solid #e5e5e5",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
-              fontSize: "13px",
-              borderRadius: "8px",
+              background: "var(--color-bg-default)",
+              color: "var(--color-text-default)",
+              border: "1px solid var(--color-border-default)",
+              boxShadow: "var(--shadow-md)",
+              fontSize: "var(--text-sm)",
+              borderRadius: "var(--radius-lg)",
+              fontFamily: "var(--font-sans)",
             },
           }}
         />
