@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 import { auth } from "@/lib/instance/auth-better";
@@ -11,6 +10,9 @@ import {
 import { can } from "@/lib/constants/permissions";
 import { prisma } from "@/lib/client/prisma";
 import { generateTemporaryPassword } from "@/lib/helper/generate-password";
+import { auditLog } from "@/lib/helper/audit-log";
+import { getActor } from "@/lib/helper/require-session";
+import { resolveInstitutionIdForCreate } from "@/lib/helper/resolve-institution-id";
 
 export type CreateUsuarioResult =
   | { success: true; password: string }
@@ -20,13 +22,13 @@ export async function createUsuarioAction(
   input: UsuarioCreateInput,
 ): Promise<CreateUsuarioResult> {
   // 1. Validar sesión
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
+  const actor = await getActor();
+  if (!actor) {
     return { success: false, error: "No autenticado" };
   }
 
-  const creatorRole = session.user.role as Role;
-  const creatorInstitutionId = session.user.institutionId ?? null;
+  const creatorRole = actor.role as Role;
+  const creatorInstitutionId = actor.institutionId ?? null;
 
   // 2. Validar input con Zod
   const validation = usuarioCreateSchema.safeParse(input);
@@ -60,32 +62,24 @@ export async function createUsuarioAction(
   }
 
   // 4. Resolver institutionId
-  let finalInstitutionId: string | null;
+  // SUPER_ADMIN puede crear otro SUPER_ADMIN sin institución
+  const allowGlobal = data.role === "SUPER_ADMIN";
 
-  if (creatorRole === "SUPER_ADMIN") {
-    // SUPER_ADMIN puede elegir institución (o ninguna si crea otro SUPER_ADMIN)
-    if (data.role === "SUPER_ADMIN") {
-      finalInstitutionId = null;
-    } else {
-      if (!data.institutionId) {
-        return {
-          success: false,
-          error: "La institución es requerida",
-          fieldErrors: { institutionId: ["Debe seleccionar una institución"] },
-        };
-      }
-      finalInstitutionId = data.institutionId;
-    }
-  } else {
-    // ADMIN/COORDINADOR: forzado a su propia institución (ignora lo que mandó el cliente)
-    if (!creatorInstitutionId) {
-      return {
-        success: false,
-        error: "Tu cuenta no tiene institución asignada",
-      };
-    }
-    finalInstitutionId = creatorInstitutionId;
+  const resolved = resolveInstitutionIdForCreate({
+    actor,
+    requested: data.institutionId,
+    allowSuperAdminGlobal: allowGlobal,
+  });
+
+  if (!resolved.ok) {
+    return {
+      success: false,
+      error: resolved.error,
+      fieldErrors: resolved.fieldErrors,
+    };
   }
+
+  const finalInstitutionId = resolved.institutionId;
 
   // 5. Verificar que email y documento no existan ya en esa institución
   const existingUser = await prisma.user.findFirst({
@@ -135,6 +129,34 @@ export async function createUsuarioAction(
 
     if (!user) {
       throw new Error("Error en el registro de Better Auth");
+    }
+
+    // Traer el user recién creado para auditarlo con shape limpio
+    const createdUser = await prisma.user.findFirst({
+      where: { email: data.email, institutionId: finalInstitutionId },
+      select: {
+        id: true,
+        name: true,
+        lastname: true,
+        email: true,
+        document: true,
+        role: true,
+        active: true,
+        institutionId: true,
+        emailVerified: true,
+        createdAt: true,
+      },
+    });
+
+    if (createdUser) {
+      await auditLog({
+        userId: actor.id,
+        institutionId: finalInstitutionId,
+        action: "CREATE",
+        model: "User",
+        recordId: createdUser.id,
+        after: createdUser,
+      });
     }
 
     revalidatePath("/usuarios");

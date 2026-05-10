@@ -1,16 +1,17 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 
-import { auth } from "@/lib/instance/auth-better";
 import { prisma } from "@/lib/client/prisma";
 import {
   usuarioUpdateSchema,
   type UsuarioUpdateInput,
 } from "@/lib/schemas/usuario-form-schema";
 import { can, canEditUser, type Permission } from "@/lib/constants/permissions";
+import { auditLog } from "@/lib/helper/audit-log";
+import { getActor } from "@/lib/helper/require-session";
+import { resolveInstitutionIdForUpdate } from "@/lib/helper/resolve-institution-id";
 
 // Tipo que devolvemos al dialog para precargar el form
 export type UsuarioForEdit = {
@@ -42,8 +43,8 @@ type UpdateResult =
 
 export async function getUsuarioForEdit(usuarioId: string): Promise<GetResult> {
   // a. Sesión
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
+  const actor = await getActor();
+  if (!actor) {
     return { success: false, error: "No autenticado" };
   }
 
@@ -72,12 +73,6 @@ export async function getUsuarioForEdit(usuarioId: string): Promise<GetResult> {
   }
 
   // d. Permiso: solo se puede ver para editar lo que se puede editar
-  const actor = {
-    id: session.user.id,
-    role: session.user.role as Role,
-    institutionId: session.user.institutionId as string | null,
-  };
-
   if (!canEditUser(actor, target)) {
     return { success: false, error: "No autorizado" };
   }
@@ -94,8 +89,8 @@ export async function updateUsuarioAction(
   data: UsuarioUpdateInput,
 ): Promise<UpdateResult> {
   // a. Sesión
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
+  const actor = await getActor();
+  if (!actor) {
     return { success: false, error: "No autenticado" };
   }
 
@@ -117,7 +112,16 @@ export async function updateUsuarioAction(
   // d. Traer el target con los campos necesarios para verificar permisos
   const target = await prisma.user.findUnique({
     where: { id: usuarioId, deletedAt: null },
-    select: { id: true, role: true, institutionId: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      lastname: true,
+      email: true,
+      document: true,
+      role: true,
+      active: true,
+      institutionId: true,
+    },
   });
 
   if (!target) {
@@ -125,27 +129,18 @@ export async function updateUsuarioAction(
   }
 
   // e. Permiso (mismo helper que la UI)
-  const actor = {
-    id: session.user.id,
-    role: session.user.role as Role,
-    institutionId: session.user.institutionId as string | null,
-  };
-
   if (!canEditUser(actor, target)) {
     return { success: false, error: "No autorizado" };
   }
 
-  // f. Resolver institutionId con prioridad de seguridad:
-  //    Solo SUPER_ADMIN puede cambiar institución. Para todos los demás,
-  //    ignoramos lo que vino del cliente y mantenemos la actual.
-
+  // f. Permiso específico para asignar el rol nuevo (solo si el rol cambia)
   if (parsed.data.role !== target.role) {
     const permissionByRole: Record<UsuarioUpdateInput["role"], Permission> = {
       SUPER_ADMIN: "usuarios.create_admin",
       ADMIN: "usuarios.create_admin",
       COORDINADOR: "usuarios.create_coordinador",
       PROFESOR: "usuarios.create_profesor",
-      ESTUDIANTE: "usuarios.create_profesor", // mismo nivel que profesor
+      ESTUDIANTE: "usuarios.create_profesor",
     };
 
     const requiredPerm = permissionByRole[parsed.data.role];
@@ -159,12 +154,17 @@ export async function updateUsuarioAction(
       };
     }
   }
-  const isSuperAdmin = actor.role === "SUPER_ADMIN";
-  const finalInstitutionId = isSuperAdmin
-    ? (parsed.data.institutionId ?? null)
-    : target.institutionId;
 
-  // g. Si SUPER_ADMIN está cambiando la institución, validar que exista
+  // g. Resolver institutionId con prioridad de seguridad
+  const isSuperAdmin = actor.role === "SUPER_ADMIN";
+  // g. Resolver institutionId con prioridad de seguridad
+  const finalInstitutionId = resolveInstitutionIdForUpdate({
+    actor,
+    requested: parsed.data.institutionId,
+    current: target.institutionId,
+  });
+
+  // h. Si SUPER_ADMIN está cambiando la institución, validar que exista
   if (
     isSuperAdmin &&
     finalInstitutionId !== null &&
@@ -183,9 +183,9 @@ export async function updateUsuarioAction(
     }
   }
 
-  // h. Update
+  // i. Update
   try {
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: usuarioId },
       data: {
         name: parsed.data.name,
@@ -194,6 +194,26 @@ export async function updateUsuarioAction(
         active: parsed.data.active,
         institutionId: finalInstitutionId,
       },
+      select: {
+        id: true,
+        name: true,
+        lastname: true,
+        email: true,
+        document: true,
+        role: true,
+        active: true,
+        institutionId: true,
+      },
+    });
+
+    await auditLog({
+      userId: actor.id,
+      institutionId: finalInstitutionId,
+      action: "UPDATE",
+      model: "User",
+      recordId: usuarioId,
+      before: target,
+      after: updated,
     });
 
     revalidatePath("/usuarios");
