@@ -40,20 +40,26 @@ export default function UsuarioEditDialog({
   const [state, setState] = useState<DialogState>({ phase: "form" });
 
   useEffect(() => {
-    if (dialog.isOpen && usuarioId) {
-      setLoading(true);
-      setState({ phase: "form" });
-      setUsuario(null);
+    if (!dialog.isOpen || !usuarioId) return;
 
-      getUsuarioForEdit(usuarioId).then((res) => {
-        if (res.success) {
-          setUsuario(res.usuario);
-        } else {
-          setState({ phase: "form", serverError: res.error });
-        }
-        setLoading(false);
-      });
-    }
+    let cancelled = false;
+    setLoading(true);
+    setState({ phase: "form" });
+    setUsuario(null);
+
+    getUsuarioForEdit(usuarioId).then((res) => {
+      if (cancelled) return;
+      if (res.success) {
+        setUsuario(res.usuario);
+      } else {
+        setState({ phase: "form", serverError: res.error });
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [dialog.isOpen, usuarioId]);
 
   async function handleSubmit(data: UsuarioUpdateInput) {

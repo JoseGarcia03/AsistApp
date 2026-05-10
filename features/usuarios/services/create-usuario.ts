@@ -116,41 +116,27 @@ export async function createUsuarioAction(
 
   // 7. Crear usuario vía Better Auth
   try {
-    await auth.api.signUpEmail({
+    // Better Auth creará el User y el Account atómicamente
+    const user = await auth.api.signUpEmail({
       body: {
         email: data.email,
         password: temporaryPassword,
         name: data.name,
         lastname: data.lastname,
         document: data.document,
-      },
-    });
-
-    // 8. Ubicar el usuario recién creado
-    const createdUser = await prisma.user.findFirst({
-      where: { email: data.email },
-      select: { id: true },
-      orderBy: { createdAt: "desc" }, // el más reciente, por si acaso
-    });
-
-    if (!createdUser) {
-      return {
-        success: false,
-        error: "Usuario creado pero no encontrado para actualizar campos",
-      };
-    }
-
-    // 9. Actualizar role, institución y emailVerified
-    await prisma.user.update({
-      where: { id: createdUser.id },
-      data: {
         role: data.role,
         institutionId: finalInstitutionId,
-        emailVerified: true,
+        emailVerified: false,
+        // Forzamos valores iniciales si los necesitas explícitamente
+        lastLoginAt: null,
+        deletedAt: null,
       },
     });
 
-    // 10. Revalidar cache
+    if (!user) {
+      throw new Error("Error en el registro de Better Auth");
+    }
+
     revalidatePath("/usuarios");
 
     return { success: true, password: temporaryPassword };

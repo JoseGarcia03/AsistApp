@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, Check } from "lucide-react";
 import FormDialog from "@/components/ui/form-dialog";
 import UsuarioCreateForm from "./usuario-create-form";
@@ -98,6 +98,13 @@ export default function UsuarioCreateDialog({
         Entendido
       </button>
     );
+
+  useEffect(() => {
+    if (dialog.isOpen) {
+      setState({ phase: "form" });
+      setCopied(false);
+    }
+  }, [dialog.isOpen]);
 
   return (
     <FormDialog

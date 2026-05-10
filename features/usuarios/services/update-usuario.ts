@@ -10,7 +10,7 @@ import {
   usuarioUpdateSchema,
   type UsuarioUpdateInput,
 } from "@/lib/schemas/usuario-form-schema";
-import { canEditUser } from "@/lib/constants/permissions";
+import { can, canEditUser, type Permission } from "@/lib/constants/permissions";
 
 // Tipo que devolvemos al dialog para precargar el form
 export type UsuarioForEdit = {
@@ -138,6 +138,27 @@ export async function updateUsuarioAction(
   // f. Resolver institutionId con prioridad de seguridad:
   //    Solo SUPER_ADMIN puede cambiar institución. Para todos los demás,
   //    ignoramos lo que vino del cliente y mantenemos la actual.
+
+  if (parsed.data.role !== target.role) {
+    const permissionByRole: Record<UsuarioUpdateInput["role"], Permission> = {
+      SUPER_ADMIN: "usuarios.create_admin",
+      ADMIN: "usuarios.create_admin",
+      COORDINADOR: "usuarios.create_coordinador",
+      PROFESOR: "usuarios.create_profesor",
+      ESTUDIANTE: "usuarios.create_profesor", // mismo nivel que profesor
+    };
+
+    const requiredPerm = permissionByRole[parsed.data.role];
+    if (!can(actor.role, requiredPerm)) {
+      return {
+        success: false,
+        error: `No tienes permiso para asignar el rol ${parsed.data.role}`,
+        fieldErrors: {
+          role: [`No puedes asignar el rol ${parsed.data.role}`],
+        },
+      };
+    }
+  }
   const isSuperAdmin = actor.role === "SUPER_ADMIN";
   const finalInstitutionId = isSuperAdmin
     ? (parsed.data.institutionId ?? null)

@@ -29,6 +29,9 @@ export const auth = betterAuth({
         type: "string",
         required: false,
       },
+      emailVerified: { type: "boolean", required: false },
+      lastLoginAt: { type: "date", required: false },
+      deletedAt: { type: "date", required: false },
     },
   },
   session: {
