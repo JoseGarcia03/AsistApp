@@ -1,11 +1,10 @@
-// app/(dashboard)/usuarios/_components/usuario-row-menu.tsx
 "use client";
 
 import { Pencil } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 import { RowActions, RowAction } from "@/components/ui/row-actions";
-import { getUsuarioRowActions } from "@/lib/helper/get-row-actions";
+import { getUsuarioRowActions } from "@/features/usuarios/components/get-row-actions";
 import { ActorLike, TargetLike } from "@/lib/constants/permissions";
 
 interface UsuarioRowMenuProps {

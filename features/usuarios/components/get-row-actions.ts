@@ -1,5 +1,5 @@
 import type { Role } from "@prisma/client";
-import { canEditUser } from "../constants/permissions";
+import { canEditUser } from "../../../lib/constants/permissions";
 
 type ActorLike = {
   id: string;
@@ -11,6 +11,7 @@ type TargetLike = {
   id: string;
   role: Role;
   institutionId: string | null;
+  name: string;
 };
 
 export type RowAction = { key: "edit"; label: "Editar"; href: string };
