@@ -5,7 +5,7 @@ import {
   filterNavByRole,
   navItems,
 } from "@/lib/constants/navigation";
-import { auth } from "@/lib/auht/server";
+import { auth } from "@/lib/auth/server";
 import { Role } from "@prisma/client";
 import NavItem from "./nav-items";
 import { UserSection } from "./user-section";

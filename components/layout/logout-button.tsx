@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "@/lib/auht/client";
+import { authClient } from "@/lib/auth/client";
 import { feedback } from "@/lib/helpers/feedback-toast";
 
 export default function LogoutButton() {

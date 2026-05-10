@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auht/server";
+import { auth } from "@/lib/auth/server";
 import PageHeader from "@/components/layout/page-header";
 import { ActorLike, can } from "@/lib/permissions";
 import { Prisma, Role } from "@prisma/client";

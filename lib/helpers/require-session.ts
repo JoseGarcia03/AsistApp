@@ -4,7 +4,7 @@ import "server-only";
 import { headers } from "next/headers";
 import type { Role } from "@prisma/client";
 
-import { auth } from "@/lib/auht/server";
+import { auth } from "@/lib/auth/server";
 
 /**
  * Representa al usuario que dispara una acción del lado del servidor.

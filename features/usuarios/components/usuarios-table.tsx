@@ -1,5 +1,5 @@
 import RoleBadge from "@/components/ui/role-badge";
-import { UsuarioConInstitucion } from "../../../lib/helpers/types";
+import { UsuarioConInstitucion } from "../types";
 import StatusBadge from "@/components/ui/status-badge";
 import UsuarioRowMenu from "./usuario-row-menu";
 import { ActorLike } from "@/lib/permissions";

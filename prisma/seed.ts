@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
-import { auth } from "@/lib/auht/server";
+import { auth } from "@/lib/auth/server";
 
 async function main() {
   console.log("Creando SUPER_ADMIN...");

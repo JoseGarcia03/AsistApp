@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
-import { auth } from "@/lib/auht/server";
+import { auth } from "@/lib/auth/server";
 import {
   usuarioCreateSchema,
   type UsuarioCreateInput,
