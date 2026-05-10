@@ -2,17 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
-import { auth } from "@/lib/instance/auth-better";
+import { auth } from "@/lib/auht/server";
 import {
   usuarioCreateSchema,
   type UsuarioCreateInput,
 } from "@/lib/schemas/usuario-form-schema";
-import { can } from "@/lib/constants/permissions";
-import { prisma } from "@/lib/client/prisma";
-import { generateTemporaryPassword } from "@/lib/helper/generate-password";
-import { auditLog } from "@/lib/helper/audit-log";
-import { getActor } from "@/lib/helper/require-session";
-import { resolveInstitutionIdForCreate } from "@/lib/helper/resolve-institution-id";
+import { can } from "@/lib/permissions";
+import { prisma } from "@/lib/db/prisma";
+import { generateTemporaryPassword } from "@/lib/helpers/generate-password";
+import { auditLog } from "@/lib/helpers/audit-log";
+import { getActor } from "@/lib/helpers/require-session";
+import { resolveInstitutionIdForCreate } from "@/lib/helpers/resolve-institution-id";
 
 export type CreateUsuarioResult =
   | { success: true; password: string }

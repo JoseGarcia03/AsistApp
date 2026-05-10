@@ -3,15 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 
-import { prisma } from "@/lib/client/prisma";
+import { prisma } from "@/lib/db/prisma";
 import {
   usuarioUpdateSchema,
   type UsuarioUpdateInput,
 } from "@/lib/schemas/usuario-form-schema";
-import { can, canEditUser, type Permission } from "@/lib/constants/permissions";
-import { auditLog } from "@/lib/helper/audit-log";
-import { getActor } from "@/lib/helper/require-session";
-import { resolveInstitutionIdForUpdate } from "@/lib/helper/resolve-institution-id";
+import { can, canEditUser, type Permission } from "@/lib/permissions";
+import { auditLog } from "@/lib/helpers/audit-log";
+import { getActor } from "@/lib/helpers/require-session";
+import { resolveInstitutionIdForUpdate } from "@/lib/helpers/resolve-institution-id";
 
 // Tipo que devolvemos al dialog para precargar el form
 export type UsuarioForEdit = {

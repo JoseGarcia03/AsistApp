@@ -11,7 +11,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { Role } from "@prisma/client";
-import { can, type Permission } from "./permissions";
+import { can, type Permission } from "../permissions";
 
 export interface NavLink {
   label: string;

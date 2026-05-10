@@ -1,4 +1,4 @@
-import { auth } from "@/lib/instance/auth-better";
+import { auth } from "@/lib/auht/server";
 import LogoutButton from "../ui/logout-button";
 
 type Session = typeof auth.$Infer.Session;

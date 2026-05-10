@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { prisma } from "../client/prisma";
+import { prisma } from "../db/prisma";
 import { createAuthMiddleware } from "better-auth/api";
 
 export const auth = betterAuth({

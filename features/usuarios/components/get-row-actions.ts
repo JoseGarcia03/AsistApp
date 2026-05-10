@@ -1,5 +1,5 @@
 import type { Role } from "@prisma/client";
-import { canEditUser } from "../../../lib/constants/permissions";
+import { canEditUser } from "../../../lib/permissions";
 
 type ActorLike = {
   id: string;

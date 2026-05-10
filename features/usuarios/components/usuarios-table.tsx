@@ -1,8 +1,8 @@
 import RoleBadge from "@/components/ui/role-badge";
-import { UsuarioConInstitucion } from "../types";
+import { UsuarioConInstitucion } from "../../../lib/helpers/types";
 import StatusBadge from "@/components/ui/status-badge";
 import UsuarioRowMenu from "./usuario-row-menu";
-import { ActorLike } from "@/lib/constants/permissions";
+import { ActorLike } from "@/lib/permissions";
 
 interface UsuariosTableProps {
   usuarios: UsuarioConInstitucion[];

@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/instance/auth-better";
+import { auth } from "@/lib/auht/server";
 import PageHeader from "@/components/layout/page-header";
-import { ActorLike, can } from "@/lib/constants/permissions";
+import { ActorLike, can } from "@/lib/permissions";
 import { Prisma, Role } from "@prisma/client";
-import { institutionScope, isSuperAdmin } from "@/lib/helper/scope";
-import { prisma } from "@/lib/client/prisma";
+import { institutionScope, isSuperAdmin } from "@/lib/helpers/scope";
+import { prisma } from "@/lib/db/prisma";
 import UsuariosHeaderActions from "@/features/usuarios/components/usuarios-header-actions";
 import UsuariosFilters from "@/features/usuarios/components/usuarios-filters";
 import UsuariosEmpty from "@/features/usuarios/components/usuarios-empty";

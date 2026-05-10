@@ -1,8 +1,8 @@
 "use client";
 
 import InputField from "@/components/inputs/input-field";
-import { authClient } from "@/lib/client/auth-client";
-import { feedback } from "@/lib/instance/feedback-toast";
+import { authClient } from "@/lib/auht/client";
+import { feedback } from "@/lib/helpers/feedback-toast";
 import { loginSchema, LoginSchema } from "@/lib/schemas/auth.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";

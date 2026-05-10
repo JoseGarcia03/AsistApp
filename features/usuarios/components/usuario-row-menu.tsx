@@ -5,7 +5,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 import { RowActions, RowAction } from "@/components/ui/row-actions";
 import { getUsuarioRowActions } from "@/features/usuarios/components/get-row-actions";
-import { ActorLike, TargetLike } from "@/lib/constants/permissions";
+import { ActorLike, TargetLike } from "@/lib/permissions";
 
 interface UsuarioRowMenuProps {
   currentUser: ActorLike;

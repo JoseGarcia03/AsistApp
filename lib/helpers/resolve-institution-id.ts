@@ -1,7 +1,7 @@
 // lib/helper/resolve-institution-id.ts
 import "server-only";
 
-import type { ActorContext } from "./require-session";
+import type { ActorContext } from "../helpers/require-session";
 
 /**
  * Resultado de una resolución exitosa o fallida.

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/client/prisma";
+import { prisma } from "@/lib/db/prisma";
 import { Prisma, type AuditAction } from "@prisma/client";
 
 /**

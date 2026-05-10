@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import Sidebar from "@/components/layout/sidebar";
-import { auth } from "@/lib/instance/auth-better";
+import { auth } from "@/lib/auht/server";
 import { Metadata } from "next";
 
 interface Props {
