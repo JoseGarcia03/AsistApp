@@ -24,6 +24,7 @@ export default function UsuariosTable({
           <th>Institución</th>
           <th>Estado</th>
           <th>Última conexión</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>

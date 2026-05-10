@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import Sidebar from "@/components/layout/sidebar";
+import SidebarShell from "@/components/layout/sidebar-shell";
 import { auth } from "@/lib/auth/server";
-import { Metadata } from "next";
 
 interface Props {
   children: React.ReactNode;
@@ -19,10 +18,8 @@ export default async function DashboardLayout({ children }: Props) {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <div className="hidden lg:block">
-        <Sidebar session={session} />
-      </div>
-      <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-bg-default">
+      <SidebarShell session={session} />
+      <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-bg-default pt-12 lg:pt-0">
         {children}
       </main>
     </div>
