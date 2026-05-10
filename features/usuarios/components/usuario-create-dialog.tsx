@@ -6,7 +6,7 @@ import FormDialog from "@/components/ui/form-dialog";
 import UsuarioCreateForm from "./usuario-create-form";
 import type { UsuarioCreateInput } from "@/lib/schemas/usuario-form-schema";
 import { useDialogParam } from "@/lib/hooks/use-dialog-param";
-import { createUsuarioAction } from "../services/create-usuario";
+import { createUsuarioAction } from "../actions/create-usuario";
 
 interface UsuarioCreateDialogProps {
   isSuperAdmin: boolean;

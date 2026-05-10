@@ -8,7 +8,7 @@ import {
 } from "@/lib/schemas/usuario-form-schema";
 import FilterSelect, { FilterOption } from "@/components/inputs/filter-select";
 import Field from "@/components/inputs/field";
-import { UsuarioForEdit } from "../services/update-usuario";
+import { UsuarioForEdit } from "../actions/update-usuario";
 
 interface UsuarioEditFormProps {
   usuario: UsuarioForEdit;

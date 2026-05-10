@@ -10,7 +10,7 @@ import {
   getUsuarioForEdit,
   updateUsuarioAction,
   type UsuarioForEdit,
-} from "../services/update-usuario";
+} from "../actions/update-usuario";
 import UsuarioFormSkeleton from "./usuario-form-skeleton";
 import { Check } from "lucide-react";
 
