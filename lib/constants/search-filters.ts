@@ -1,4 +1,4 @@
-import { FilterOption } from "@/components/inputs/filter-select";
+import { FilterOption } from "@/components/forms/filter-select";
 
 export const ROLE_OPTIONS: FilterOption[] = [
   { value: "all", label: "Todos los roles" },

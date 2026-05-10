@@ -1,6 +1,6 @@
 "use client";
 
-import FilterSelect, { FilterOption } from "@/components/inputs/filter-select";
+import FilterSelect, { FilterOption } from "@/components/forms/filter-select";
 import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";

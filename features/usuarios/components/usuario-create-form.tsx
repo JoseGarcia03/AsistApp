@@ -7,8 +7,8 @@ import {
   usuarioCreateSchema,
   type UsuarioCreateInput,
 } from "@/lib/schemas/usuario-form-schema";
-import FilterSelect, { FilterOption } from "@/components/inputs/filter-select";
-import Field from "@/components/inputs/field";
+import FilterSelect, { FilterOption } from "@/components/forms/filter-select";
+import Field from "@/components/forms/field";
 
 interface UsuarioCreateFormProps {
   /** Si el creador es SUPER_ADMIN — controla si se muestra el select de institución */

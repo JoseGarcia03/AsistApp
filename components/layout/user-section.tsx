@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auht/server";
-import LogoutButton from "../ui/logout-button";
+import LogoutButton from "./logout-button";
 
 type Session = typeof auth.$Infer.Session;
 

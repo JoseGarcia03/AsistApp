@@ -1,6 +1,6 @@
 "use client";
 
-import InputField from "@/components/inputs/input-field";
+import InputField from "@/components/forms/input-field";
 import { authClient } from "@/lib/auht/client";
 import { feedback } from "@/lib/helpers/feedback-toast";
 import { loginSchema, LoginSchema } from "@/lib/schemas/auth.schema";
