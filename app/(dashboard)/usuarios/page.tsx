@@ -14,6 +14,7 @@ import UsuariosTable from "@/features/usuarios/components/usuarios-table";
 import Pagination from "@/components/ui/pagination";
 import UsuarioCreateDialog from "@/features/usuarios/components/usuario-create-dialog";
 import UsuarioEditDialog from "@/features/usuarios/components/usuario-edit-dialog";
+import UsuarioToggleDialog from "@/features/usuarios/components/usuario-toggle-dialog";
 
 const PAGE_SIZE = 20;
 
@@ -163,6 +164,7 @@ export default async function UsuariosPage({
         isSuperAdmin={userIsSuperAdmin}
         instituciones={instituciones}
       />
+      <UsuarioToggleDialog />
     </div>
   );
 }

@@ -11,6 +11,7 @@ export type TargetLike = {
   role: Role;
   institutionId: string | null;
   name: string;
+  active: boolean;
 };
 
 /**

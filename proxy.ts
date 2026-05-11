@@ -5,7 +5,12 @@ import { getSessionCookie } from "better-auth/cookies";
  * Rutas públicas: accesibles sin sesión.
  * Si un usuario YA autenticado entra a alguna de estas, lo mandamos al dashboard.
  */
-const PUBLIC_ROUTES = ["/login", "/forgot-password", "/reset-password"];
+const PUBLIC_ROUTES = [
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/registro",
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

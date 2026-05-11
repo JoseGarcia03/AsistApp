@@ -52,8 +52,9 @@ features/usuarios/components/usuarios-filters.tsx
 features/usuarios/components/usuarios-header-actions.tsx
 features/usuarios/components/usuarios-table-skeleton.tsx
 features/usuarios/components/usuarios-table.tsx
-lib/auht/client.ts
-lib/auht/server.ts
+features/usuarios/types.ts
+lib/auth/client.ts
+lib/auth/server.ts
 lib/constants/navigation.ts
 lib/constants/search-filters.ts
 lib/db/prisma.ts
@@ -63,7 +64,6 @@ lib/helpers/generate-password.ts
 lib/helpers/require-session.ts
 lib/helpers/resolve-institution-id.ts
 lib/helpers/scope.ts
-lib/helpers/types.ts
 lib/hooks/use-dialog-param.ts
 lib/permissions/index.ts
 lib/schemas/auth.schema.ts
@@ -76,6 +76,7 @@ postcss.config.mjs
 prisma.config.ts
 prisma/schema.prisma
 prisma/seed.ts
+proxy.ts
 public/file.svg
 public/globe.svg
 public/next.svg

@@ -1,23 +1,17 @@
-import type { Role } from "@prisma/client";
-import { canEditUser } from "../../../lib/permissions";
+import {
+  canEditUser,
+  type ActorLike,
+  type TargetLike,
+} from "@/lib/permissions";
 
-type ActorLike = {
-  id: string;
-  role: Role;
-  institutionId: string | null;
-};
-
-type TargetLike = {
-  id: string;
-  role: Role;
-  institutionId: string | null;
-  name: string;
-};
-
-export type RowAction = { key: "edit"; label: "Editar"; href: string };
-// Listo para crecer:
-// | { key: "reset-password"; label: "Cambiar contraseña"; onSelect: () => void }
-// | { key: "deactivate"; label: "Desactivar"; onSelect: () => void; destructive: true }
+export type RowAction =
+  | { key: "edit"; label: "Editar"; href: string }
+  | {
+      key: "toggle";
+      label: "Desactivar" | "Reactivar";
+      href: string;
+      active: boolean;
+    };
 
 export function getUsuarioRowActions(
   actor: ActorLike,
@@ -30,6 +24,12 @@ export function getUsuarioRowActions(
       key: "edit",
       label: "Editar",
       href: `?editar=${target.id}`,
+    });
+    actions.push({
+      key: "toggle",
+      label: target.active ? "Desactivar" : "Reactivar",
+      href: `?toggle=${target.id}`,
+      active: target.active,
     });
   }
 

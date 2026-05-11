@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, Power, PowerOff } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 import { RowActions, RowAction } from "@/components/ui/row-actions";
@@ -45,8 +45,19 @@ export default function UsuarioRowMenu({
                 {action.label}
               </RowAction>
             );
+          case "toggle":
+            return (
+              <RowAction
+                key={action.key}
+                icon={action.active ? PowerOff : Power}
+                onClick={() => navigateTo(action.href)}
+                variant={action.active ? "danger" : "default"}
+              >
+                {action.label}
+              </RowAction>
+            );
           default: {
-            const _exhaustive: never = action.key;
+            const _exhaustive: never = action;
             return null;
           }
         }

@@ -9,6 +9,7 @@ import {
   Link2,
   GraduationCap,
   LucideIcon,
+  Building2,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { can, type Permission } from "../permissions";
@@ -67,6 +68,12 @@ export const navItems: readonly NavLink[] = [
 ] as const;
 
 export const bottomItems: readonly NavLink[] = [
+  {
+    label: "Instituciones",
+    href: "/instituciones",
+    icon: Building2,
+    permission: "instituciones.view",
+  },
   {
     label: "Usuarios",
     href: "/usuarios",
