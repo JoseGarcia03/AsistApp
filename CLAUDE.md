@@ -27,11 +27,14 @@ Web app para gestión de asistencia en un colegio nocturno colombiano. Multi-ten
 
 ```
 app/
-  (auth)/login/             # Rutas públicas de autenticación
+  (auth)/                   # Rutas públicas (login, registro)
   (dashboard)/              # Rutas protegidas
     layout.tsx              # Valida sesión y renderiza SidebarShell
     dashboard/page.tsx
     usuarios/page.tsx
+    instituciones/page.tsx
+    grupos/page.tsx
+    materias/page.tsx
   api/auth/[...all]/        # Handler de Better Auth
   page.tsx                  # Redirige a /dashboard o /login según sesión
 
@@ -43,6 +46,9 @@ components/
 features/                   # Código organizado por dominio
   auth/login/
   usuarios/
+  instituciones/
+  grupos/
+  materias/
     components/             # UI específica de la feature (incluye get-row-actions.ts)
     actions/                # Server actions (create, update, etc.)
     types.ts                # Tipos del dominio
@@ -62,6 +68,8 @@ prisma/
 
 proxy.ts                    # Protección de rutas (Next.js 16)
 ```
+
+> El snapshot completo de archivos vive en `estructura.txt`. AGENTS.md tiene la versión detallada con todos los archivos.
 
 ### Reglas de estructura
 
@@ -287,6 +295,8 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - ❌ **No olvidar validar el rol asignado en updates.** Sin esto, un ADMIN puede subir a alguien a ADMIN saltándose `usuarios.create_admin`.
 - ❌ **No usar `prisma.$transaction` con Mongo** salvo casos muy específicos — el soporte es limitado.
 - ❌ **No actualizar el state del dialog en `onClose`.** Hacerlo en `useEffect` cuando el dialog se abre, así no importa cómo se cerró.
+- ❌ **No filtrar por `deletedAt: null` en el pre-check de unicidad.** Las queries de listado SÍ filtran; los pre-checks NO. El constraint de BD aplica a todos los registros (ver AGENTS.md sección 7.1).
+- ❌ **No incluir nivel/grado en el `code` de una materia.** El grado vive en `Group`, no en `Subject`. La materia es solo "Matemáticas", no "Matemáticas 10".
 
 ---
 
@@ -295,29 +305,29 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 ### Módulos cerrados
 
 - **Usuarios**: vista, crear, editar, permisos, audit log, protección de rutas.
+- **Instituciones**: registro público con `REGISTRATION_CODE`, listado para SUPER_ADMIN, creación/edición interna.
+- **Grupos**: CRUD completo + toggle + soft delete con bloqueo por dependencias.
+- **Materias**: CRUD completo + toggle + soft delete con bloqueo por asignaciones activas.
 
 ### Infraestructura
 
 - Reorganización de carpetas completa.
-- Helpers extraídos: `getActor`, `resolveInstitutionId{ForCreate,ForUpdate}`, `auditLog`, `canEditUser`, `can`.
+- Helpers extraídos: `getActor`, `resolveInstitutionId{ForCreate,ForUpdate}`, `auditLog`, `canEditUser`, `can`, `slugify`, `feedback`.
 - Proxy de protección de rutas activo.
 - Hook de `lastLoginAt` activo.
 - Sidebar responsive con drawer en mobile.
 
-### Próximo módulo
+### Próximo módulo sugerido
 
-**Instituciones**. Particularidades:
-
-1. No tiene `institutionId` (son la raíz del multi-tenant).
-2. Decidir UX de "primer admin": si al crear una institución se crea también su ADMIN, o se asigna después.
-3. Solo SUPER_ADMIN gestiona (`instituciones.view` y `instituciones.manage` en `PERMISSIONS`).
-4. Caso paradigmático para `allowSuperAdminGlobal: true` en `resolveInstitutionIdForCreate`.
+**Años escolares (SchoolYear)** o **Asignaciones (Assignment)**. Las asignaciones son el punto donde "se usan" Grupos y Materias, y donde se aplica la regla "no se puede asignar materia inactiva". SchoolYear es más simple (un activo por institución) y prerequisito de Assignment.
 
 ### Deuda técnica menor (no bloquea nada)
 
 - Opciones de rol dinámicas en form de edición de usuarios (caso SUPER_ADMIN editando SUPER_ADMIN).
 - Cleanup en `useEffect` de fetch en `UsuarioEditDialog` (race condition al abrir/cerrar rápido).
 - Coherencia entre `expiresIn` (30 días) y `maxAge` (8 horas) de cookie en Better Auth.
+- Desactivación/reactivación de instituciones (análisis de impacto pendiente).
+- Errores TS conocidos en `*-create-form.tsx` y `*-edit-form.tsx` de grupos y materias por incompatibilidad Zod v4 `z.preprocess` + RHF `zodResolver`. No bloquean runtime.
 
 ---
 
@@ -374,3 +384,44 @@ slug en schema usa .optional() + .refine() condicionales (!val || ...) para acep
 Los mensajes de error/sonner usan feedback de Sonner, consistente con el proyecto.
 
 Formulario responsive con InputField (componente existente), sin estilos inventados.
+
+---
+
+Resumen: feature de Materias
+Objetivo: gestión CRUD de materias (Subject) con soft delete, toggle activo/inactivo, y código mnemónico opcional único por institución. Patrón idéntico al de Grupos.
+
+Decisiones clave
+- Una materia es solo el concepto: "Matemáticas", "Física", "Lengua Castellana". El nivel/grado NO va acá, vive en Group ("Grado 10A").
+- `code` es opcional, mnemónico corto: 2-6 letras+guiones, normalizado a mayúsculas. Ejemplos válidos: MAT, FIS, LEN-A, BIO. No incluye nivel.
+- `code` es único por institución cuando se provee (validación manual en la action; Mongo+Prisma no soporta unique parciales nativos).
+- Desactivar = saca del catálogo. NO toca dependencias. Cuando se implementen Assignments: no se podrá crear/reasignar a una materia inactiva, pero las existentes siguen vivas.
+- Eliminar = soft delete. Bloqueado si hay asignaciones activas.
+
+Cambio de schema
+- Agregado `deletedAt: DateTime?` al modelo `Subject` (antes solo tenía `active`). Migración aplicada con `pnpm prisma db push`.
+
+Archivos creados
+| Ruta | Propósito |
+|---|---|
+| `lib/schemas/materia-form-schema.ts` | Schemas Zod create + update, con `optionalCode` que normaliza a mayúsculas. |
+| `features/materias/types.ts` | `MateriaConRelaciones` con `institution` y `_count.assignments`. |
+| `features/materias/actions/create-materia.ts` | Crear con validación de unicidad de name y code. |
+| `features/materias/actions/update-materia.ts` | Editar con validación de unicidad de name y code si cambian. |
+| `features/materias/actions/toggle-materia-active.ts` | Activar/desactivar. |
+| `features/materias/actions/get-materia-impact.ts` | Cuenta asignaciones activas para confirmar toggle/delete. |
+| `features/materias/actions/delete-materia.ts` | Soft delete bloqueado si hay asignaciones activas. |
+| `features/materias/components/*` | 15 componentes (dialogs, forms, table, cards, filters, empty, skeletons, row-menu, get-row-actions). |
+| `app/(dashboard)/materias/page.tsx` | Server Component con filtros + listado + dialogs montados. |
+| `app/(dashboard)/materias/loading.tsx` | Skeleton de página. |
+
+Decisión adicional aplicada en esta sesión (afecta a Grupos también)
+- El pre-check de unicidad de nombre/código NO debe filtrar por `deletedAt: null`. El constraint de BD aplica a todos los registros, así que si filtraba, una colisión con un registro soft-deleted producía un error técnico de Mongo en lugar de un mensaje claro.
+- Corrección aplicada en: `create-materia`, `update-materia`, `create-grupo`, `update-grupo`. Los mensajes ahora distinguen "Ya existe X eliminado con ese nombre" vs "Ya existe X con ese nombre".
+
+Filtros de la página
+`search` (busca en `name` y `code`, insensible a mayúsculas), `estado` (active/inactive/all), `institucion` (solo SUPER_ADMIN). Layout visual idéntico al de usuarios (apilado en mobile, fila en desktop).
+
+Notas técnicas
+- Mismos errores conocidos de Zod v4 + RHF que en grupos. Documentado.
+- `notion-input uppercase` en el input de `code` para que se vea en mayúsculas mientras se tipea (la normalización real ocurre en Zod).
+- Sidebar ya tenía el ítem "Materias" desde antes.
