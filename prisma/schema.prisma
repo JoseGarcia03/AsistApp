@@ -115,8 +115,9 @@ model SchoolYear {
 
   active Boolean @default(true) // Solo uno activo por institución a la vez
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   // Relations
   assignments Assignment[]
@@ -142,8 +143,9 @@ model Group {
 
   active Boolean @default(true)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   // Relations
   assignments Assignment[]
@@ -165,8 +167,9 @@ model Subject {
   description String?
   active      Boolean @default(true)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   // Relations
   assignments Assignment[]
