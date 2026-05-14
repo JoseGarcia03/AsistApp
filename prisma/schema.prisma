@@ -200,10 +200,14 @@ model Assignment {
   // Suplencia
   isSubstitute    Boolean   @default(false)
   substitutingFor String?   @db.ObjectId
+  substitutingBase Assignment? @relation("AssignmentSubstitution", fields: [substitutingFor], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  substitutes      Assignment[] @relation("AssignmentSubstitution")
   substituteFrom  DateTime?
   substituteTo    DateTime?
 
   active Boolean @default(true)
+
+  deletedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -216,6 +220,7 @@ model Assignment {
   @@index([teacherId])
   @@index([groupId])
   @@index([schoolYearId])
+  @@index([deletedAt])
   @@map("assignments")
 }
 
@@ -256,7 +261,7 @@ model Attendance {
   id String @id @default(auto()) @map("_id") @db.ObjectId
 
   assignmentId String     @db.ObjectId
-  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   studentId String @db.ObjectId
   student   User   @relation("StudentAttendances", fields: [studentId], references: [id])
