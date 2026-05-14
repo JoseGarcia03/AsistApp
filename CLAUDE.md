@@ -34,7 +34,9 @@ app/
     usuarios/page.tsx
     instituciones/page.tsx
     grupos/page.tsx
+    grupos/[id]/page.tsx    # Panel de matrículas por grupo
     materias/page.tsx
+    matriculas/page.tsx
   api/auth/[...all]/        # Handler de Better Auth
   page.tsx                  # Redirige a /dashboard o /login según sesión
 
@@ -250,7 +252,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 
 - Config en `lib/auth/server.ts`.
 - Campos custom agregados: `lastname`, `document`, `role`, `institutionId`, `lastLoginAt`, `deletedAt`.
-- **NO** poner `defaultValue` en `role` (obliga a ser explícito al crear).
+- Hoy `role.defaultValue = "PROFESOR"` en `lib/auth/server.ts`; si cambia, revisar flujos de creación y documentación.
 - Hook `after` en `/sign-in/email` actualiza `lastLoginAt` en cada login exitoso.
 - `cookiePrefix: "asistapp"`. Importante para `getSessionCookie` en `proxy.ts`.
 
@@ -311,6 +313,9 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - **Grupos**: CRUD completo + toggle + soft delete con bloqueo por dependencias.
 - **Materias**: CRUD completo + toggle + soft delete con bloqueo por asignaciones activas.
 - **Años escolares**: CRUD completo + toggle con auto-reemplazo del año activo + soft delete bloqueado si tiene assignments o enrollments asociados (cualquiera, no solo activas).
+- **Asignaciones**: listado, creación, edición, toggle y eliminación con validaciones de año/grupo/materia/profesor en scope tenant.
+- **Alumnos**: vista y acciones de gestión dentro del dashboard.
+- **Matrículas**: vista global (`/matriculas`), panel por grupo (`/grupos/[id]`), acciones crear/transferir/retirar e impacto para confirmaciones.
 
 ### Infraestructura
 
@@ -322,7 +327,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 
 ### Próximo módulo sugerido
 
-**Asignaciones (Assignment)**. Es el punto donde "se usan" Grupos, Materias y Años escolares: relaciona grupo + materia + profesor + año escolar. Acá se aplican reglas como "no se puede asignar materia inactiva" y "no se puede asignar a un año soft-deleted".
+**Asistencias (Attendance)**. Es el siguiente paso natural para consumir asignaciones y matrículas activas en clase, con reglas por fecha/cierre de año escolar y reportes operativos.
 
 ### Deuda técnica menor (no bloquea nada)
 

@@ -25,6 +25,8 @@ Orden recomendado para cambios normales: `pnpm lint` -> `pnpm exec tsc --noEmit`
 - App principal: Next.js App Router en `app/`.
 - Auth API: `app/api/auth/[...all]/route.ts` (Better Auth handler).
 - Proteccion de rutas: `proxy.ts` en raiz (Next.js 16). No usar `middleware.ts`.
+- Matriculas: vista global en `app/(dashboard)/matriculas/page.tsx` y panel por grupo en `app/(dashboard)/grupos/[id]/page.tsx`.
+- Desde `grupos`, la accion de fila "Ver matriculas" navega al panel por grupo (`/grupos/[id]`).
 - Capa de dominio: `features/<dominio>/actions` + `features/<dominio>/components`.
 - Shared/core: `lib/` (auth, db, permisos, helpers, schemas, hooks, constants).
 
