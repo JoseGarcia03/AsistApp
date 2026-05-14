@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Power, PowerOff, Trash2 } from "lucide-react";
+import { Pencil, Power, PowerOff, Trash2, UserCheck } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { RowActions, RowAction } from "@/components/ui/row-actions";
 import { getGrupoRowActions } from "./get-row-actions";
@@ -66,8 +66,18 @@ export default function GrupoRowMenu({
                 {action.label}
               </RowAction>
             );
+          case "enrollments":
+            return (
+              <RowAction
+                key={action.key}
+                icon={UserCheck}
+                onClick={() => router.push(action.href)}
+              >
+                {action.label}
+              </RowAction>
+            );
           default: {
-            const _exhaustive: never = action;
+            void (action satisfies never);
             return null;
           }
         }

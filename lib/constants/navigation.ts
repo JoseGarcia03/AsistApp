@@ -8,6 +8,7 @@ import {
   Users2,
   Link2,
   GraduationCap,
+  UserCheck,
   LucideIcon,
   Building2,
   CalendarRange,
@@ -59,6 +60,12 @@ export const navItems: readonly NavLink[] = [
     href: "/alumnos",
     icon: GraduationCap,
     permission: "alumnos.view",
+  },
+  {
+    label: "Matrículas",
+    href: "/matriculas",
+    icon: UserCheck,
+    permission: "matriculas.view",
   },
   {
     label: "Asistencia",

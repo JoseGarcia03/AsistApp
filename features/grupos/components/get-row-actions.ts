@@ -9,7 +9,8 @@ type GrupoTarget = {
 export type GrupoRowAction =
   | { key: "edit"; label: string; href: string }
   | { key: "toggle"; label: string; href: string; active: boolean }
-  | { key: "delete"; label: string; href: string };
+  | { key: "delete"; label: string; href: string }
+  | { key: "enrollments"; label: string; href: string };
 
 export function getGrupoRowActions(
   actor: ActorLike,
@@ -36,6 +37,14 @@ export function getGrupoRowActions(
       key: "delete",
       label: "Eliminar",
       href: `?eliminar=${grupo.id}`,
+    });
+  }
+
+  if (can(actor.role, "matriculas.view")) {
+    actions.push({
+      key: "enrollments",
+      label: "Ver matriculas",
+      href: `/grupos/${grupo.id}`,
     });
   }
 

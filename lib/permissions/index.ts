@@ -50,6 +50,11 @@ export const PERMISSIONS = {
   "alumnos.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "alumnos.delete": ["SUPER_ADMIN", "ADMIN"],
 
+  "matriculas.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "matriculas.create": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "matriculas.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "matriculas.withdraw": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+
   "asistencia.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR", "PROFESOR"],
   "asistencia.register": ["SUPER_ADMIN", "ADMIN", "COORDINADOR", "PROFESOR"],
   "asistencia.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR", "PROFESOR"],
