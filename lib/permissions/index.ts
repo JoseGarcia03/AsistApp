@@ -35,6 +35,11 @@ export const PERMISSIONS = {
   "materias.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "materias.delete": ["SUPER_ADMIN", "ADMIN"],
 
+  "anios.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "anios.create": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "anios.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "anios.delete": ["SUPER_ADMIN", "ADMIN"],
+
   "asignaciones.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "asignaciones.create": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "asignaciones.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],

@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LucideIcon,
   Building2,
+  CalendarRange,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { can, type Permission } from "../permissions";
@@ -40,6 +41,12 @@ export const navItems: readonly NavLink[] = [
     href: "/materias",
     icon: BookOpen,
     permission: "materias.view",
+  },
+  {
+    label: "Años escolares",
+    href: "/anos-escolares",
+    icon: CalendarRange,
+    permission: "anios.view",
   },
   {
     label: "Asignaciones",
