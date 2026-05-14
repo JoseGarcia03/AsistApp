@@ -40,6 +40,8 @@ CLAUDE.md
 README.md
 app/(auth)/login/page.tsx
 app/(auth)/registro/page.tsx
+app/(dashboard)/anos-escolares/loading.tsx
+app/(dashboard)/anos-escolares/page.tsx
 app/(dashboard)/dashboard/page.tsx
 app/(dashboard)/grupos/loading.tsx
 app/(dashboard)/grupos/page.tsx
@@ -73,6 +75,28 @@ components/ui/skeleton.tsx
 components/ui/status-badge.tsx
 eslint.config.mjs
 estructura.txt
+features/anios/actions/create-anio.ts
+features/anios/actions/delete-anio.ts
+features/anios/actions/get-anio-impact.ts
+features/anios/actions/toggle-anio-active.ts
+features/anios/actions/update-anio.ts
+features/anios/components/anio-create-dialog.tsx
+features/anios/components/anio-create-form.tsx
+features/anios/components/anio-delete-dialog.tsx
+features/anios/components/anio-edit-dialog.tsx
+features/anios/components/anio-edit-form.tsx
+features/anios/components/anio-form-skeleton.tsx
+features/anios/components/anio-row-menu.tsx
+features/anios/components/anio-toggle-dialog.tsx
+features/anios/components/anios-cards-skeleton.tsx
+features/anios/components/anios-cards.tsx
+features/anios/components/anios-empty.tsx
+features/anios/components/anios-filters.tsx
+features/anios/components/anios-header-actions.tsx
+features/anios/components/anios-table-skeleton.tsx
+features/anios/components/anios-table.tsx
+features/anios/components/get-row-actions.ts
+features/anios/types.ts
 features/auth/login/login-container.tsx
 features/auth/login/login-footer.tsx
 features/auth/login/login-form.tsx
@@ -328,11 +352,37 @@ lib/
   hooks/use-dialog-param.ts
   permissions/index.ts
   schemas/
+    anio-form-schema.ts
     auth.schema.ts
     grupo-form-schema.ts
     institution-form-schema.ts
     materia-form-schema.ts
     usuario-form-schema.ts
+  anios/
+    actions/
+      create-anio.ts
+      delete-anio.ts
+      get-anio-impact.ts
+      toggle-anio-active.ts
+      update-anio.ts
+    components/
+      anio-create-dialog.tsx
+      anio-create-form.tsx
+      anio-delete-dialog.tsx
+      anio-edit-dialog.tsx
+      anio-edit-form.tsx
+      anio-form-skeleton.tsx
+      anio-row-menu.tsx
+      anio-toggle-dialog.tsx
+      anios-cards-skeleton.tsx
+      anios-cards.tsx
+      anios-empty.tsx
+      anios-filters.tsx
+      anios-header-actions.tsx
+      anios-table-skeleton.tsx
+      anios-table.tsx
+      get-row-actions.ts
+    types.ts
 
 prisma/schema.prisma, seed.ts, seed-test.ts
 proxy.ts
@@ -442,7 +492,13 @@ canEditUser(actor, target);      // regla especial: considera rol + institución
 // Instituciones
 "instituciones.view", "instituciones.manage"   // solo SUPER_ADMIN
 
-// Otros: materias, asignaciones, alumnos, asistencia, reportes, configuracion, dashboard
+// Años escolares
+"anios.view":   ["SUPER_ADMIN", "ADMIN", "COORDINADOR"]
+"anios.create": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"]
+"anios.edit":   ["SUPER_ADMIN", "ADMIN", "COORDINADOR"]
+"anios.delete": ["SUPER_ADMIN", "ADMIN"]
+
+// Otros: asignaciones, alumnos, asistencia, reportes, configuracion, dashboard
 ```
 
 Nuevos permisos siempre se agregan al mapa `PERMISSIONS`, nunca con checks inline.
@@ -679,12 +735,21 @@ Esto es especialmente importante en formularios donde el campo no se renderiza p
 - Skeletons de carga.
 - Permisos: COORDINADOR puede crear/editar/toggle; solo ADMIN y SUPER_ADMIN pueden eliminar.
 
-#### Materias ✅ (nueva sesión)
+#### Materias ✅
 - Listado con filtros (nombre/código, estado, institución para SUPER_ADMIN), paginación.
 - Creación, edición, activar/desactivar (con advertencia de asignaciones activas), eliminar (bloqueado si hay asignaciones activas).
 - Tabla desktop + cards mobile. Skeletons de carga.
 - `code` opcional, mnemónico corto (2-6 letras + guiones, normalizado a mayúsculas), único por institución cuando se provee.
 - Filtros con el mismo layout visual que usuarios (apilado en mobile, fila en desktop).
+- Permisos: COORDINADOR puede crear/editar/toggle; solo ADMIN y SUPER_ADMIN pueden eliminar.
+
+#### Años escolares ✅ (nueva sesión)
+- Listado con filtros (nombre, estado, institución para SUPER_ADMIN), paginación.
+- Creación (siempre inactivo por defecto), edición, activar/desactivar con auto-reemplazo del año activo previo, eliminar (bloqueado si tiene cualquier assignment o enrollment asociado).
+- Tabla desktop + cards mobile. Skeletons de carga.
+- Solo un año activo por institución a la vez. Al activar uno, el dialog confirma el reemplazo y la action desactiva el anterior automáticamente.
+- Soft delete con `deletedAt`. Pre-check de unicidad de nombre NO filtra por deletedAt.
+- Validación de solapamiento de fechas entre años NO soft-deleted de la misma institución.
 - Permisos: COORDINADOR puede crear/editar/toggle; solo ADMIN y SUPER_ADMIN pueden eliminar.
 
 ### Infraestructura activa
@@ -840,7 +905,85 @@ const optionalCode = z.preprocess(
 
 ---
 
-## 16. Deuda técnica
+## 16. Módulo Años escolares — estado y decisiones
+
+### Reglas de negocio
+
+- Un año escolar **siempre** pertenece a una institución. `institutionId` es obligatorio.
+  - SUPER_ADMIN elige la institución en el form.
+  - Otros roles: el servidor fuerza su propio `institutionId` vía `resolveInstitutionIdForCreate`.
+- El nombre es libre (2-30 caracteres) y único por institución. Constraint `@@unique([institutionId, name])`.
+  - Casos válidos: `"2026"`, `"2025-2026"`, `"Ciclo I 2025"`. Cada institución elige su convención.
+- `startDate` y `endDate` son **obligatorias**. `endDate > startDate` (validado en el schema Zod).
+- **No se permite solapamiento** de fechas entre años NO soft-deleted de la misma institución. Validado en `create-anio` y `update-anio` con la condición `start1 <= end2 && end1 >= start2`.
+- Soft delete con `deletedAt`. Pre-check de unicidad de `name` NO filtra por `deletedAt` (ver sección 7.1).
+
+### Semántica especial del `active`
+
+A diferencia de Group/Subject (donde `active` = "en catálogo"), en SchoolYear `active = true` significa **"es el año vigente"**. Solo uno activo a la vez por institución.
+
+- **Crear**: el año se crea siempre con `active: false`. La activación es explícita para evitar desactivar otro año sin confirmación del usuario.
+- **Estado "0 activos"**: permitido como estado de transición (entre el cierre de un año y la apertura del siguiente).
+- **Activación con auto-reemplazo**: al toggle de inactivo → activo, si ya hay otro año activo en la institución, la action lo desactiva primero (dos updates en secuencia + dos audit logs). El dialog muestra el reemplazo antes de confirmar; el toast lo confirma después: `"Año X activado (Y desactivado)"`.
+- **MongoDB sin transacciones**: el reemplazo no es atómico. Aceptamos la mínima ventana de inconsistencia porque es uso administrativo de baja concurrencia.
+
+### Toggle (activar/desactivar)
+
+- Permitido para SUPER_ADMIN, ADMIN y COORDINADOR (`anios.edit`).
+- El dialog muestra tres escenarios:
+  - Activar con año activo existente → "Esto desactivará el año X y activará Y".
+  - Activar sin año activo → "Este pasará a ser el vigente".
+  - Desactivar → "La institución quedará sin año vigente".
+- Además muestra conteo de assignments y enrollments asociadas (informativo, no bloquea).
+
+### Eliminar
+
+- Solo SUPER_ADMIN y ADMIN (`anios.delete`).
+- **Bloqueado si tiene CUALQUIER assignment o enrollment** asociado (no solo activas). Justificación: el año escolar es la unidad de archivo histórico; eliminarlo huerfanaría las matrículas pasadas.
+- Si no hay dependencias: soft delete (`deletedAt = now()`).
+- Audit log con `action: "DELETE"`.
+
+### Tipo principal
+
+```ts
+// features/anios/types.ts
+type AnioConRelaciones = Prisma.SchoolYearGetPayload<{
+  include: {
+    institution: { select: { id: true; name: true } };
+    _count: { select: { assignments: true; enrollments: true } };
+  };
+}>;
+```
+
+### Schema Zod
+
+`lib/schemas/anio-form-schema.ts` usa `z.preprocess` para fechas (acepta string `"YYYY-MM-DD"` o `Date`) y `optionalObjectId`:
+
+```ts
+const dateField = (label: string) =>
+  z.preprocess(
+    (val) => {
+      if (val instanceof Date) return val;
+      if (typeof val === "string" && val.trim() !== "") return new Date(val);
+      return val;
+    },
+    z.date({ message: `${label} inválida` }),
+  );
+```
+
+### Filtros de la página
+
+`search` (por `name`), `estado` (active/inactive/**all como default**), `institucion` (solo SUPER_ADMIN).
+
+> **Nota:** el default del filtro estado es `"all"`, no `"active"` como en otros módulos. Razón: el activo es uno solo y los inactivos son históricos valiosos; filtrar por activo escondería casi todo.
+
+### Orden del listado
+
+`orderBy: [{ startDate: "desc" }, { name: "desc" }]` — más reciente primero.
+
+---
+
+## 17. Deuda técnica
 
 - No hay tests automatizados para ninguno de los módulos nuevos (instituciones, grupos, activar/desactivar).
 - Opciones de rol dinámicas en form de edición para caso SUPER_ADMIN editando SUPER_ADMIN.
@@ -850,17 +993,16 @@ const optionalCode = z.preprocess(
 
 ---
 
-## 17. Próximos módulos sugeridos
+## 18. Próximos módulos sugeridos
 
-1. **Años escolares (SchoolYear)** — un activo por institución a la vez.
-2. **Asignaciones (Assignment)** — relaciona grupo + materia + profesor + año escolar. Acá es donde "se usan" Grupos y Materias. La regla "no se puede asignar materia inactiva" se valida en este módulo.
-3. **Matrículas / Alumnos** — estudiantes matriculados en grupos por año escolar.
-4. **Asistencia** — registro diario por asignación.
-5. **Testing mínimo de regresión** — server actions críticas, permisos multi-tenant.
+1. **Asignaciones (Assignment)** — relaciona grupo + materia + profesor + año escolar. Acá es donde "se usan" Grupos, Materias y Años escolares. La regla "no se puede asignar materia inactiva" se valida en este módulo.
+2. **Matrículas / Alumnos** — estudiantes matriculados en grupos por año escolar.
+3. **Asistencia** — registro diario por asignación.
+4. **Testing mínimo de regresión** — server actions críticas, permisos multi-tenant.
 
 ---
 
-## 18. Lo que NO hacer
+## 19. Lo que NO hacer
 
 ```txt
 ❌ No usar middleware.ts — usar proxy.ts (Next.js 16)
@@ -882,11 +1024,13 @@ const optionalCode = z.preprocess(
 ❌ No permitir que el director de un grupo sea un rol distinto de PROFESOR
 ❌ No incluir nivel/grado en el code de una materia — eso es propiedad del Group, no del Subject
 ❌ No revertir el cambio de overflow-hidden en FilterSelect
+❌ No crear un Año escolar con active=true por defecto — la activación es siempre explícita para evitar desactivar otro sin confirmación
+❌ No eliminar un Año escolar que tenga assignments o enrollments asociados (aunque no estén activos) — perdería el contexto histórico
 ```
 
 ---
 
-## 19. Variables de entorno relevantes
+## 20. Variables de entorno relevantes
 
 ```env
 DATABASE_URL          # MongoDB connection string
@@ -896,7 +1040,7 @@ BETTER_AUTH_SECRET    # Secret de Better Auth
 
 ---
 
-## 20. Cómo trabajamos
+## 21. Cómo trabajamos
 
 - Pasos pequeños con verificación entre cada uno.
 - Compartir archivos relevantes antes de codear si la respuesta depende de su contenido actual.

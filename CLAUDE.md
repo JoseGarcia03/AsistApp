@@ -297,6 +297,8 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - ❌ **No actualizar el state del dialog en `onClose`.** Hacerlo en `useEffect` cuando el dialog se abre, así no importa cómo se cerró.
 - ❌ **No filtrar por `deletedAt: null` en el pre-check de unicidad.** Las queries de listado SÍ filtran; los pre-checks NO. El constraint de BD aplica a todos los registros (ver AGENTS.md sección 7.1).
 - ❌ **No incluir nivel/grado en el `code` de una materia.** El grado vive en `Group`, no en `Subject`. La materia es solo "Matemáticas", no "Matemáticas 10".
+- ❌ **No crear un Año escolar con `active: true` por defecto.** La activación es siempre explícita en el toggle — si no, podrías desactivar el año vigente sin que el usuario lo confirme.
+- ❌ **No eliminar un Año escolar que tenga assignments o enrollments asociados** (aunque no estén activos). El año escolar es la unidad de archivo histórico; eliminarlo huerfanaría las matrículas pasadas.
 
 ---
 
@@ -308,6 +310,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - **Instituciones**: registro público con `REGISTRATION_CODE`, listado para SUPER_ADMIN, creación/edición interna.
 - **Grupos**: CRUD completo + toggle + soft delete con bloqueo por dependencias.
 - **Materias**: CRUD completo + toggle + soft delete con bloqueo por asignaciones activas.
+- **Años escolares**: CRUD completo + toggle con auto-reemplazo del año activo + soft delete bloqueado si tiene assignments o enrollments asociados (cualquiera, no solo activas).
 
 ### Infraestructura
 
@@ -319,7 +322,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 
 ### Próximo módulo sugerido
 
-**Años escolares (SchoolYear)** o **Asignaciones (Assignment)**. Las asignaciones son el punto donde "se usan" Grupos y Materias, y donde se aplica la regla "no se puede asignar materia inactiva". SchoolYear es más simple (un activo por institución) y prerequisito de Assignment.
+**Asignaciones (Assignment)**. Es el punto donde "se usan" Grupos, Materias y Años escolares: relaciona grupo + materia + profesor + año escolar. Acá se aplican reglas como "no se puede asignar materia inactiva" y "no se puede asignar a un año soft-deleted".
 
 ### Deuda técnica menor (no bloquea nada)
 
@@ -425,3 +428,41 @@ Notas técnicas
 - Mismos errores conocidos de Zod v4 + RHF que en grupos. Documentado.
 - `notion-input uppercase` en el input de `code` para que se vea en mayúsculas mientras se tipea (la normalización real ocurre en Zod).
 - Sidebar ya tenía el ítem "Materias" desde antes.
+
+---
+
+Resumen: feature de Años escolares
+Objetivo: gestión CRUD de años escolares (SchoolYear) con la regla "un solo activo por institución a la vez". El año es la unidad de archivo histórico que ata matrículas y asignaciones.
+
+Decisiones clave
+- Nombre libre 2-30 caracteres ("2026", "2025-2026", "Ciclo I 2025"). Único por institución.
+- `startDate` y `endDate` obligatorias, `end > start`. Sin solapamiento con otros años NO soft-deleted de la misma institución.
+- Se crea siempre con `active: false`. La activación es explícita.
+- Toggle a activo desactiva automáticamente el año activo previo (si existe), con confirmación clara en el dialog ("Esto desactivará 2025 y activará 2026") y toast con el reemplazo.
+- Estado "0 años activos" permitido como transición entre ciclos.
+- Soft delete con `deletedAt`. Pre-check de unicidad de `name` NO filtra por deletedAt.
+- Delete bloqueado si hay CUALQUIER assignment o enrollment asociado (no solo activos). Justificación: el año es archivo histórico.
+
+Archivos creados
+- `lib/schemas/anio-form-schema.ts` — `anioCreateSchema` + `anioUpdateSchema`, fechas con `z.preprocess` (aceptan `Date` o string `"YYYY-MM-DD"`), refine `end > start`.
+- `features/anios/types.ts` — `AnioConRelaciones` con institución y `_count` de assignments + enrollments.
+- `features/anios/actions/` — `create-anio`, `update-anio`, `toggle-anio-active`, `get-anio-impact`, `delete-anio`.
+- `features/anios/components/` — 16 archivos siguiendo el patrón de materias (forms, dialogs, table, cards, filters, empty, skeletons, row-menu, get-row-actions).
+- `app/(dashboard)/anos-escolares/page.tsx` y `loading.tsx`.
+
+Cambios en archivos existentes
+- `lib/permissions/index.ts` — agregados `anios.view/create/edit/delete`.
+- `lib/constants/navigation.ts` — ítem "Años escolares" entre Materias y Asignaciones con ícono `CalendarRange`.
+
+Particularidad del toggle
+- MongoDB no soporta `$transaction` cómodamente, así que el reemplazo del año activo se hace en dos updates secuenciales con audit logs separados. Riesgo aceptado: mínima ventana de inconsistencia en uso administrativo de baja concurrencia.
+
+Filtros y orden
+- Filtros: `search` por `name`, `estado` (active/inactive/**all como default**), `institucion` (solo SUPER_ADMIN).
+- Default `"all"` (no `"active"` como en otros módulos): el activo es uno solo y los inactivos son históricos valiosos.
+- Orden: `[{ startDate: "desc" }, { name: "desc" }]` — más reciente primero.
+
+Notas técnicas
+- Mismos errores conocidos de Zod v4 `z.preprocess` + RHF `zodResolver` que en grupos y materias. No bloquean runtime.
+- El form usa `<input type="date">` que envía strings `"YYYY-MM-DD"`; el schema los coerciona a `Date` antes de la action.
+- Fechas en UI con `Intl.DateTimeFormat("es-CO", ...)` para formato consistente.
