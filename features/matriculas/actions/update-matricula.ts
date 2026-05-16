@@ -30,14 +30,14 @@ export async function updateMatriculaAction(
   }
 
   if (!/^[a-f\d]{24}$/i.test(matriculaId)) {
-    return { success: false, error: "ID invalido" };
+    return { success: false, error: "ID inválido" };
   }
 
   const parsed = matriculaUpdateSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: "Datos invalidos",
+      error: "Datos inválidos",
       fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
     };
   }
@@ -93,7 +93,7 @@ export async function updateMatriculaAction(
     return {
       success: false,
       error: "Grupo no encontrado",
-      fieldErrors: { groupId: ["Grupo invalido"] },
+      fieldErrors: { groupId: ["Grupo inválido"] },
     };
   }
 

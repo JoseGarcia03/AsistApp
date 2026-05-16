@@ -30,14 +30,14 @@ export async function withdrawMatriculaAction(
   }
 
   if (!/^[a-f\d]{24}$/i.test(matriculaId)) {
-    return { success: false, error: "ID invalido" };
+    return { success: false, error: "ID inválido" };
   }
 
   const parsed = matriculaWithdrawSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: "Datos invalidos",
+      error: "Datos inválidos",
       fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
     };
   }

@@ -34,7 +34,7 @@ export async function getMatriculaImpact(
   }
 
   if (!/^[a-f\d]{24}$/i.test(matriculaId)) {
-    return { success: false, error: "ID invalido" };
+    return { success: false, error: "ID inválido" };
   }
 
   const target = await prisma.enrollment.findUnique({

@@ -42,7 +42,7 @@ export async function createMatriculaAction(
   if (!parsed.success) {
     return {
       success: false,
-      error: "Datos invalidos",
+      error: "Datos inválidos",
       fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
     };
   }
@@ -55,7 +55,7 @@ export async function createMatriculaAction(
   if (!resolved.ok || !resolved.institutionId) {
     return {
       success: false,
-      error: resolved.ok ? "Institucion invalida" : resolved.error,
+      error: resolved.ok ? "Institución inválida" : resolved.error,
       fieldErrors: resolved.ok ? undefined : resolved.fieldErrors,
     };
   }
@@ -77,7 +77,7 @@ export async function createMatriculaAction(
     return {
       success: false,
       error: "Grupo no encontrado",
-      fieldErrors: { groupId: ["Grupo invalido"] },
+      fieldErrors: { groupId: ["Grupo inválido"] },
     };
   }
 
@@ -92,8 +92,8 @@ export async function createMatriculaAction(
   if (!schoolYear) {
     return {
       success: false,
-      error: "Ano escolar no encontrado",
-      fieldErrors: { schoolYearId: ["Ano escolar invalido"] },
+      error: "Año escolar no encontrado",
+      fieldErrors: { schoolYearId: ["Año escolar inválido"] },
     };
   }
 
