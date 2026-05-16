@@ -272,6 +272,8 @@ model Attendance {
   present     AttendanceStatus
   observation String?
 
+  editReason String? // requerido para ADMIN/COORD editando registros pasados
+
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   editedAt  DateTime?

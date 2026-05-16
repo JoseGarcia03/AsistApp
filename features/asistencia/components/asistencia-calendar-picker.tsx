@@ -1,0 +1,198 @@
+"use client";
+
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+interface AsistenciaCalendarPickerProps {
+  date: Date;
+  onDateChange: (date: Date) => void;
+  maxDate: Date;
+}
+
+const DAY_NAMES = ["D", "L", "M", "M", "J", "V", "S"];
+const MONTHS = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+
+function isSameDayCalendar(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export default function AsistenciaCalendarPicker({
+  date,
+  onDateChange,
+  maxDate,
+}: AsistenciaCalendarPickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewYear, setViewYear] = useState(date.getFullYear());
+  const [viewMonth, setViewMonth] = useState(date.getMonth());
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Cerrar al hacer clic fuera
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    // Usar setTimeout para evitar que el clic que abrió también cierre
+    const timer = setTimeout(() => {
+      document.addEventListener("mousedown", handler);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", handler);
+    };
+  }, [isOpen]);
+
+  const today = new Date();
+
+  // Sincronizar vista cuando cambia la fecha externamente
+  useEffect(() => {
+    setViewYear(date.getFullYear());
+    setViewMonth(date.getMonth());
+  }, [date]);
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+
+  const calendarDays = useMemo(() => {
+    const days: (number | null)[] = [];
+    for (let i = 0; i < firstDayOfMonth; i++) days.push(null);
+    for (let i = 1; i <= daysInMonth; i++) days.push(i);
+    return days;
+  }, [firstDayOfMonth, daysInMonth]);
+
+  const handlePrevMonth = useCallback(() => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  }, [viewMonth]);
+
+  const handleNextMonth = useCallback(() => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  }, [viewMonth]);
+
+  const handleDayClick = useCallback(
+    (day: number) => {
+      const d = new Date(viewYear, viewMonth, day);
+      onDateChange(d);
+      setIsOpen(false);
+    },
+    [viewYear, viewMonth, onDateChange],
+  );
+
+  const maxDateNormalized = useMemo(
+    () => new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()),
+    [maxDate],
+  );
+
+  const isFutureDay = useCallback(
+    (day: number) => {
+      const d = new Date(viewYear, viewMonth, day);
+      return d.getTime() > maxDateNormalized.getTime();
+    },
+    [viewYear, viewMonth, maxDateNormalized],
+  );
+
+  return (
+    <div ref={popoverRef} className="relative">
+      {/* Trigger — muestra la fecha actual como texto */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="text-xs bg-transparent border-none outline-none cursor-pointer text-[#6B6B6B] hover:text-[#37352F] transition-colors"
+      >
+        {date.toLocaleDateString("es-CO", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })}
+      </button>
+
+      {/* Popover calendario */}
+      {isOpen && (
+        <div className="absolute top-full left-0 md:left-auto md:right-0 mt-1 z-50 bg-white border border-[#E8E8E5] rounded-lg shadow-lg p-3 w-[240px]">
+          {/* Navegación de mes */}
+          <div className="flex items-center justify-between mb-2">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              className="p-1 rounded hover:bg-[#F7F7F5] transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 text-[#6B6B6B]" />
+            </button>
+            <span className="text-xs font-medium text-[#37352F]">
+              {MONTHS[viewMonth]} {viewYear}
+            </span>
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              className="p-1 rounded hover:bg-[#F7F7F5] transition-colors"
+            >
+              <ChevronRight className="w-3.5 h-3.5 text-[#6B6B6B]" />
+            </button>
+          </div>
+
+          {/* Días de la semana */}
+          <div className="grid grid-cols-7 mb-1">
+            {DAY_NAMES.map((name) => (
+              <div
+                key={name}
+                className="text-center text-[10px] text-[#9B9A97] font-medium py-1"
+              >
+                {name}
+              </div>
+            ))}
+          </div>
+
+          {/* Cuadrícula de días */}
+          <div className="grid grid-cols-7">
+            {calendarDays.map((day, i) => {
+              if (day === null) return <div key={`e-${i}`} />;
+
+              const currentDate = new Date(viewYear, viewMonth, day);
+              const isToday = isSameDayCalendar(currentDate, today);
+              const isSelected = isSameDayCalendar(currentDate, date);
+              const future = isFutureDay(day);
+
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  disabled={future}
+                  onClick={() => handleDayClick(day)}
+                  className={`text-xs w-8 h-8 rounded-md transition-colors flex items-center justify-center ${
+                    isSelected
+                      ? "bg-[#37352F] text-white font-medium"
+                      : isToday
+                        ? "bg-[#EFEFEF] text-[#37352F] font-medium"
+                        : future
+                          ? "text-[#C4C3BF] cursor-not-allowed"
+                          : "text-[#6B6B6B] hover:bg-[#F7F7F5]"
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
