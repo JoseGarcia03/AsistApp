@@ -6,29 +6,7 @@ import { z } from "zod";
 import { can } from "@/lib/permissions";
 import { auditLog } from "@/lib/helpers/audit-log";
 import { getActor } from "@/lib/helpers/require-session";
-
-// Schema de edición (name, email, phone, active)
-const institutionUpdateSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, "El nombre debe tener al menos 3 caracteres")
-    .max(100, "El nombre no puede superar los 100 caracteres"),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .check(z.email("Ingrese un correo electrónico válido"))
-    .optional()
-    .or(z.literal("")),
-  phone: z
-    .string()
-    .trim()
-    .max(20, "El teléfono no puede superar los 20 caracteres")
-    .optional()
-    .or(z.literal("")),
-  active: z.boolean(),
-});
+import { institutionUpdateSchema } from "@/lib/schemas/institution-form-schema";
 
 type InstitutionUpdateData = z.infer<typeof institutionUpdateSchema>;
 
