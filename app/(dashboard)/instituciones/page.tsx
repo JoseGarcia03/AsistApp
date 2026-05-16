@@ -12,8 +12,9 @@ import InstitucionesTable from "@/features/instituciones/components/institucione
 import InstitucionesCards from "@/features/instituciones/components/instituciones-cards";
 import InstitucionesHeaderActions from "@/features/instituciones/components/instituciones-header-actions";
 import InstitucionCreateDialog from "@/features/instituciones/components/institucion-create-dialog";
-import type { InstitutionRow } from "@/features/instituciones/types";
 import InstitucionEditDialog from "@/features/instituciones/components/institucion-edit-dialog";
+import InstitucionToggleDialog from "@/features/instituciones/components/institucion-toggle-dialog";
+import InstitucionDeleteDialog from "@/features/instituciones/components/institucion-delete-dialog";
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +37,8 @@ export default async function InstitucionesPage({
   }
 
   // 2. Validación de permiso (solo SUPER_ADMIN)
-  if (!can(session.user.role as Role, "instituciones.view")) {
+  const userRole = session.user.role as Role;
+  if (!can(userRole, "instituciones.view")) {
     redirect("/");
   }
 
@@ -78,8 +80,6 @@ export default async function InstitucionesPage({
     }),
   ]);
 
-  const institucionesTipadas = instituciones as unknown as InstitutionRow[];
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
 
@@ -90,7 +90,7 @@ export default async function InstitucionesPage({
       <PageHeader
         title="Instituciones"
         description="Colegios registrados en la plataforma"
-        action={<InstitucionesHeaderActions />}
+        action={can(userRole, "instituciones.manage") ? <InstitucionesHeaderActions /> : undefined}
       />
 
       <div className="shrink-0 border-b border-border-subtle px-6 py-3">
@@ -103,10 +103,10 @@ export default async function InstitucionesPage({
         ) : (
           <>
             <div className="lg:hidden">
-              <InstitucionesCards instituciones={institucionesTipadas} />
+              <InstitucionesCards instituciones={instituciones} />
             </div>
             <div className="hidden lg:block">
-              <InstitucionesTable instituciones={institucionesTipadas} />
+              <InstitucionesTable instituciones={instituciones} />
             </div>
           </>
         )}
@@ -121,9 +121,11 @@ export default async function InstitucionesPage({
         />
       </div>
 
-      {/* Diálogo de creación */}
+      {/* Diálogos */}
       <InstitucionCreateDialog />
       <InstitucionEditDialog />
+      <InstitucionToggleDialog />
+      <InstitucionDeleteDialog />
     </div>
   );
 }
