@@ -48,7 +48,9 @@ export default async function InstitucionesPage({
   const requestedPage = Math.max(1, Number(params.page) || 1);
 
   // 3. Construir WHERE
-  const where: Prisma.InstitutionWhereInput = {};
+  const where: Prisma.InstitutionWhereInput = {
+    deletedAt: null,
+  };
 
   if (searchTerm) {
     where.OR = [

@@ -10,7 +10,7 @@ export type InstitutionRow = Prisma.InstitutionGetPayload<{
       where: { role: "ADMIN" };
       orderBy: { createdAt: "desc" };
       take: 1;
-      select: { name: true; lastname: true; email: true };
+      select: { name: true; lastname: true; email: true; deletedAt: true };
     };
     _count: {
       select: { users: true };
