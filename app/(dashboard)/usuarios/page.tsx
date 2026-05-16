@@ -64,6 +64,7 @@ export default async function UsuariosPage({
 
   // 3. Construir WHERE con scope automático
   const where: Prisma.UserWhereInput = {
+    deletedAt: null,
     role: { not: "ESTUDIANTE" },
     ...institutionScope(
       userScope,
@@ -122,7 +123,7 @@ export default async function UsuariosPage({
       <PageHeader
         title="Usuarios"
         description="Gestiona los profesores y coordinadores del sistema"
-        action={<UsuariosHeaderActions />}
+        action={can(userRole, "usuarios.create") ? <UsuariosHeaderActions /> : undefined}
       />
 
       <div className="shrink-0 border-b border-border-subtle px-6 py-3">
