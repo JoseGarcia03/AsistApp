@@ -190,6 +190,8 @@ export default function AssignmentReportView({
     feedback.success("Exportación completada");
   }
 
+  useScrollToTableOnPageChange(initialFilters.page);
+
   // ─── Estados ──────────────────────────────────────────
   if (error) {
     return (
@@ -214,8 +216,6 @@ export default function AssignmentReportView({
 
   const canExport = can(userRole, "reportes.export");
   const includeSubsChecked = initialFilters.includeSubstitutes !== "false";
-
-  useScrollToTableOnPageChange(currentPage);
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">

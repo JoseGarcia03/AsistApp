@@ -203,6 +203,8 @@ export default function AuditReportView({
     feedback.success("Exportación completada");
   }
 
+  useScrollToTableOnPageChange(initialFilters.page);
+
   // ─── Estados ──────────────────────────────────────────
   if (error) {
     return (
@@ -226,8 +228,6 @@ export default function AuditReportView({
   const pageSize = data?.pageSize ?? 20;
 
   const canExport = can(userRole, "reportes.export");
-
-  useScrollToTableOnPageChange(currentPage);
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
