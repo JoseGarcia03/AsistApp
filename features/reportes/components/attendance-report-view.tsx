@@ -1,13 +1,18 @@
 // features/reportes/components/attendance-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
-import { getDefaultDateFrom, getDefaultDateTo } from "@/features/reportes/utils/date-validation";
+import {
+  getDefaultDateFrom,
+  getDefaultDateTo,
+  validateDateRange,
+} from "@/features/reportes/utils/date-validation";
+import { buildFilterParams } from "@/features/reportes/utils/filter-helpers";
 import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAttendanceReportAction } from "@/features/reportes/actions/get-attendance-report";
 import { exportAttendanceCsvAction } from "@/features/reportes/actions/export-attendance-csv";
@@ -21,6 +26,7 @@ import type {
   AttendanceReportData,
 } from "@/features/reportes/actions/get-attendance-report";
 import type { FilterOption } from "@/components/forms/filter-select";
+import type { FilterDraftState } from "@/features/reportes/types";
 
 // ─── Status options ─────────────────────────────────────────────
 
@@ -64,7 +70,7 @@ interface AttendanceReportViewProps {
  * - Renderiza barra de filtros (grupo, materia, fecha, estado)
  * - Renderiza tabla paginada con los registros
  * - Botón de export CSV (gated por permiso reportes.export)
- * - Sincroniza filtros con URL searchParams
+ * - Los filtros se acumulan en draft y se aplican solo con "Aplicar filtros"
  */
 export default function AttendanceReportView({
   filters: initialFilters,
@@ -73,7 +79,6 @@ export default function AttendanceReportView({
 }: AttendanceReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [data, setData] = useState<AttendanceReportData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,12 +86,6 @@ export default function AttendanceReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
-  const isTransitioning = useRef(false);
-
-  // Reset transition lock when filters change (navigation completed)
-  useEffect(() => {
-    isTransitioning.current = false;
-  }, [initialFilters]);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -128,24 +127,43 @@ export default function AttendanceReportView({
     initialFilters.page,
   ]);
 
-  // ─── Handlers de filtros ──────────────────────────────
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      if (isTransitioning.current) return;
-      isTransitioning.current = true;
+  // ─── handleApply: validar y aplicar filtros ────────────
+  const handleApply = useCallback(
+    (draft: FilterDraftState) => {
+      const dateFrom = draft.dateFrom ?? getDefaultDateFrom();
+      const dateTo = draft.dateTo ?? getDefaultDateTo();
 
-      const params = new URLSearchParams(searchParams.toString());
-      if (!value || value === "all") {
-        params.delete(key);
-      } else {
-        params.set(key, value);
+      const validationError = validateDateRange(dateFrom, dateTo, 31);
+      if (validationError) {
+        feedback.error(validationError);
+        return;
       }
-      // Resetear página al cambiar filtros
-      params.delete("page");
+
+      const params = buildFilterParams(draft);
+      params.delete("page"); // reset page on filter change
       router.push(`${pathname}?${params.toString()}`);
     },
-    [router, pathname, searchParams],
+    [router, pathname],
   );
+
+  // ─── handleClear: resetear a defaults ─────────────────
+  const handleClear = useCallback(() => {
+    const params = buildFilterParams({
+      dateFrom: getDefaultDateFrom(),
+      dateTo: getDefaultDateTo(),
+    });
+    router.push(`${pathname}?${params.toString()}`);
+  }, [router, pathname]);
+
+  // ─── Committed filters as FilterDraftState ─────────────
+  const committedFilters: FilterDraftState = {
+    dateFrom: initialFilters.dateFrom,
+    dateTo: initialFilters.dateTo,
+    groupId: initialFilters.groupId,
+    subjectId: initialFilters.subjectId,
+    status: initialFilters.status,
+    institutionId: initialFilters.institutionId,
+  };
 
   // ─── Export CSV ────────────────────────────────────────
   async function handleExport() {
@@ -229,36 +247,28 @@ export default function AttendanceReportView({
       {/* Filtros */}
       <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
         <ReportFiltersBar
-        dateFrom={initialFilters.dateFrom ?? getDefaultDateFrom()}
-        dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
-        onDateFromChange={(v) => updateFilter("dateFrom", v)}
-        onDateToChange={(v) => updateFilter("dateTo", v)}
-        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
-        institutionValue={initialFilters.institutionId ?? ""}
-        onInstitutionChange={(v) => updateFilter("institutionId", v)}
-        groupOptions={groupOptions}
-        groupValue={initialFilters.groupId ?? ""}
-        onGroupChange={(v) => updateFilter("groupId", v)}
-        subjectOptions={subjectOptions}
-        subjectValue={initialFilters.subjectId ?? ""}
-        onSubjectChange={(v) => updateFilter("subjectId", v)}
-        statusOptions={STATUS_OPTIONS}
-        statusValue={initialFilters.status ?? "all"}
-        onStatusChange={(v) => updateFilter("status", v)}
-        exportButton={
-          canExport ? (
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={loading}
-              className="notion-btn h-9 px-4 text-sm"
-              aria-label="Exportar a CSV"
-            >
-              Exportar CSV
-            </button>
-          ) : undefined
-        }
-      />
+          initialFilters={committedFilters}
+          onApply={handleApply}
+          onClear={handleClear}
+          institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+          groupOptions={groupOptions}
+          subjectOptions={subjectOptions}
+          statusOptions={STATUS_OPTIONS}
+          showDateRange={true}
+          exportButton={
+            canExport ? (
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={loading}
+                className="notion-btn h-9 px-4 text-sm"
+                aria-label="Exportar a CSV"
+              >
+                Exportar CSV
+              </button>
+            ) : undefined
+          }
+        />
       </fieldset>
 
       {/* Tabla */}

@@ -1,13 +1,18 @@
 // features/reportes/components/audit-report-view.tsx
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { ShieldAlert, ChevronDown, ChevronRight } from "lucide-react";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
-import { getDefaultAuditDateFrom, getDefaultDateTo } from "@/features/reportes/utils/date-validation";
+import {
+  getDefaultAuditDateFrom,
+  getDefaultDateTo,
+  validateDateRange,
+} from "@/features/reportes/utils/date-validation";
+import { buildFilterParams } from "@/features/reportes/utils/filter-helpers";
 import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAuditReportAction } from "@/features/reportes/actions/get-audit-report";
 import { exportAuditCsvAction } from "@/features/reportes/actions/export-audit-csv";
@@ -20,8 +25,8 @@ import { ReportLoadingOverlay } from "@/features/reportes/components/report-load
 import type {
   AuditReportData,
 } from "@/features/reportes/actions/get-audit-report";
-import FilterSelect from "@/components/forms/filter-select";
 import type { FilterOption } from "@/components/forms/filter-select";
+import type { FilterDraftState } from "@/features/reportes/types";
 
 // ─── Status options ─────────────────────────────────────────────
 
@@ -73,6 +78,7 @@ interface AuditReportViewProps {
  * - Tabla paginada con diff expandible de cambios
  * - Botón de export CSV (gated por permiso reportes.export)
  * - Mensaje informativo del rango activo de fechas
+ * - Los filtros se acumulan en draft y se aplican solo con "Aplicar filtros"
  */
 export default function AuditReportView({
   filters: initialFilters,
@@ -81,19 +87,12 @@ export default function AuditReportView({
 }: AuditReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [data, setData] = useState<AuditReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
-  const isTransitioning = useRef(false);
-
-  // Reset transition lock when filters change (navigation completed)
-  useEffect(() => {
-    isTransitioning.current = false;
-  }, [initialFilters]);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -135,23 +134,43 @@ export default function AuditReportView({
     initialFilters.page,
   ]);
 
-  // ─── Handlers de filtros ──────────────────────────────
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      if (isTransitioning.current) return;
-      isTransitioning.current = true;
+  // ─── handleApply: validar y aplicar filtros ────────────
+  const handleApply = useCallback(
+    (draft: FilterDraftState) => {
+      const dateFrom = draft.dateFrom ?? getDefaultAuditDateFrom();
+      const dateTo = draft.dateTo ?? getDefaultDateTo();
 
-      const params = new URLSearchParams(searchParams.toString());
-      if (!value || value === "all") {
-        params.delete(key);
-      } else {
-        params.set(key, value);
+      const validationError = validateDateRange(dateFrom, dateTo, 30);
+      if (validationError) {
+        feedback.error(validationError);
+        return;
       }
-      params.delete("page");
+
+      const params = buildFilterParams(draft);
+      params.delete("page"); // reset page on filter change
       router.push(`${pathname}?${params.toString()}`);
     },
-    [router, pathname, searchParams],
+    [router, pathname],
   );
+
+  // ─── handleClear: resetear a defaults ─────────────────
+  const handleClear = useCallback(() => {
+    const params = buildFilterParams({
+      dateFrom: getDefaultAuditDateFrom(),
+      dateTo: getDefaultDateTo(),
+    });
+    router.push(`${pathname}?${params.toString()}`);
+  }, [router, pathname]);
+
+  // ─── Committed filters as FilterDraftState ─────────────
+  const committedFilters: FilterDraftState = {
+    userId: initialFilters.userId,
+    model: initialFilters.model,
+    action: initialFilters.action,
+    dateFrom: initialFilters.dateFrom,
+    dateTo: initialFilters.dateTo,
+    institutionId: initialFilters.institutionId,
+  };
 
   // ─── Expandir/colapsar cambios ────────────────────────
   const toggleRow = useCallback((idx: number) => {
@@ -248,44 +267,27 @@ export default function AuditReportView({
       {/* Filtros */}
       <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
         <ReportFiltersBar
-        dateFrom={initialFilters.dateFrom ?? getDefaultAuditDateFrom()}
-        dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
-        onDateFromChange={(v) => updateFilter("dateFrom", v)}
-        onDateToChange={(v) => updateFilter("dateTo", v)}
-        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
-        institutionValue={initialFilters.institutionId ?? ""}
-        onInstitutionChange={(v) => updateFilter("institutionId", v)}
-        statusOptions={ACTION_OPTIONS}
-        statusValue={initialFilters.action ?? "all"}
-        onStatusChange={(v) => updateFilter("action", v)}
-        exportButton={
-          canExport ? (
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={loading}
-              className="notion-btn h-9 px-4 text-sm"
-              aria-label="Exportar a CSV"
-            >
-              Exportar CSV
-            </button>
-          ) : undefined
-        }
-      >
-        {/* Filtro de modelo */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-text-secondary">
-            Modelo
-          </label>
-          <FilterSelect
-            value={initialFilters.model ?? "all"}
-            onChange={(v) => updateFilter("model", v)}
-            options={MODEL_OPTIONS}
-            placeholder="Todos los modelos"
-            ariaLabel="Filtrar por modelo"
-          />
-        </div>
-      </ReportFiltersBar>
+          initialFilters={committedFilters}
+          onApply={handleApply}
+          onClear={handleClear}
+          institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+          statusOptions={ACTION_OPTIONS}
+          modelOptions={MODEL_OPTIONS}
+          showDateRange={true}
+          exportButton={
+            canExport ? (
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={loading}
+                className="notion-btn h-9 px-4 text-sm"
+                aria-label="Exportar a CSV"
+              >
+                Exportar CSV
+              </button>
+            ) : undefined
+          }
+        />
       </fieldset>
 
       {/* Mensaje informativo del rango activo */}

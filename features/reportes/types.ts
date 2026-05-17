@@ -50,6 +50,25 @@ export interface CsvColumn<T> {
 // ─── Filter Types ───────────────────────────────────────────────
 
 /**
+ * Estado local de filtros en draft (antes de aplicar).
+ * Todos los campos son opcionales — representan el estado
+ * del formulario de filtros antes de confirmar con "Aplicar".
+ */
+export interface FilterDraftState {
+  dateFrom?: string;
+  dateTo?: string;
+  groupId?: string;
+  subjectId?: string;
+  status?: string;
+  institutionId?: string;
+  model?: string;
+  action?: string;
+  userId?: string;
+  schoolYearId?: string;
+  includeSubstitutes?: string;
+}
+
+/**
  * Parámetros de filtro compartidos para reportes.
  * Se pasan como searchParams en la URL.
  */

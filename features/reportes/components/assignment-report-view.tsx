@@ -1,12 +1,13 @@
 // features/reportes/components/assignment-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
+import { buildFilterParams } from "@/features/reportes/utils/filter-helpers";
 import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAssignmentReportAction } from "@/features/reportes/actions/get-assignment-report";
 import { exportAssignmentCsvAction } from "@/features/reportes/actions/export-assignment-csv";
@@ -20,6 +21,7 @@ import type {
   AssignmentReportData,
 } from "@/features/reportes/actions/get-assignment-report";
 import type { FilterOption } from "@/components/forms/filter-select";
+import type { FilterDraftState } from "@/features/reportes/types";
 
 // ─── Status options ─────────────────────────────────────────────
 
@@ -59,6 +61,7 @@ interface AssignmentReportViewProps {
  * - Barra de filtros: grupo, materia, estado, checkbox incluir suplencias
  * - Tabla paginada con columnas: Docente, Grupo, Materia, Tipo, Inicio/Fin Suplencia, Estado
  * - Botón de export CSV (gated por permiso reportes.export)
+ * - Los filtros se acumulan en draft y se aplican solo con "Aplicar filtros"
  */
 export default function AssignmentReportView({
   filters: initialFilters,
@@ -67,7 +70,6 @@ export default function AssignmentReportView({
 }: AssignmentReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [data, setData] = useState<AssignmentReportData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,12 +77,6 @@ export default function AssignmentReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
-  const isTransitioning = useRef(false);
-
-  // Reset transition lock when filters change (navigation completed)
-  useEffect(() => {
-    isTransitioning.current = false;
-  }, [initialFilters]);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -120,41 +116,36 @@ export default function AssignmentReportView({
     initialFilters.page,
   ]);
 
-  // ─── Handlers de filtros ──────────────────────────────
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      if (isTransitioning.current) return;
-      isTransitioning.current = true;
-
-      const params = new URLSearchParams(searchParams.toString());
-      if (!value || value === "all") {
-        params.delete(key);
-      } else {
-        params.set(key, value);
-      }
-      // Resetear página al cambiar filtros
-      params.delete("page");
-      router.push(`${pathname}?${params.toString()}`);
-    },
-    [router, pathname, searchParams],
-  );
-
-  const handleIncludeSubstitutesChange = useCallback(
-    (checked: boolean) => {
-      if (isTransitioning.current) return;
-      isTransitioning.current = true;
-
-      const params = new URLSearchParams(searchParams.toString());
-      if (checked) {
-        params.delete("includeSubstitutes");
-      } else {
+  // ─── handleApply: aplicar filtros ──────────────────────
+  const handleApply = useCallback(
+    (draft: FilterDraftState) => {
+      const params = buildFilterParams(draft);
+      // Special handling: includeSubstitutes "true" means INCLUDED (default state)
+      // Only add the param if explicitly set to "false"
+      if (draft.includeSubstitutes === "false") {
         params.set("includeSubstitutes", "false");
+      } else {
+        params.delete("includeSubstitutes");
       }
       params.delete("page");
       router.push(`${pathname}?${params.toString()}`);
     },
-    [router, pathname, searchParams],
+    [router, pathname],
   );
+
+  // ─── handleClear: resetear filtros ─────────────────────
+  const handleClear = useCallback(() => {
+    router.push(pathname);
+  }, [router, pathname]);
+
+  // ─── Committed filters as FilterDraftState ─────────────
+  const committedFilters: FilterDraftState = {
+    groupId: initialFilters.groupId,
+    subjectId: initialFilters.subjectId,
+    status: initialFilters.status,
+    includeSubstitutes: initialFilters.includeSubstitutes,
+    institutionId: initialFilters.institutionId,
+  };
 
   // ─── Export CSV ────────────────────────────────────────
   async function handleExport() {
@@ -228,7 +219,6 @@ export default function AssignmentReportView({
   const pageSize = data?.pageSize ?? 20;
 
   const canExport = can(userRole, "reportes.export");
-  const includeSubsChecked = initialFilters.includeSubstitutes !== "false";
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
@@ -238,52 +228,29 @@ export default function AssignmentReportView({
       {/* Filtros */}
       <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
         <ReportFiltersBar
-        showDateRange={false}
-        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
-        institutionValue={initialFilters.institutionId ?? ""}
-        onInstitutionChange={(v) => updateFilter("institutionId", v)}
-        groupOptions={groupOptions}
-        groupValue={initialFilters.groupId ?? ""}
-        onGroupChange={(v) => updateFilter("groupId", v)}
-        subjectOptions={subjectOptions}
-        subjectValue={initialFilters.subjectId ?? ""}
-        onSubjectChange={(v) => updateFilter("subjectId", v)}
-        statusOptions={STATUS_OPTIONS}
-        statusValue={initialFilters.status ?? "all"}
-        onStatusChange={(v) => updateFilter("status", v)}
-        exportButton={
-          canExport ? (
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={loading}
-              className="notion-btn h-9 px-4 text-sm"
-              aria-label="Exportar a CSV"
-            >
-              Exportar CSV
-            </button>
-          ) : undefined
-        }
-      >
-        {/* Checkbox: incluir suplencias */}
-        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
-          <span className="text-xs font-medium text-text-secondary">
-            Suplencias
-          </span>
-          <label className={`notion-input h-9 px-3 flex items-center gap-2 select-none text-sm ${loading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
-            <input
-              type="checkbox"
-              checked={includeSubsChecked}
-              disabled={loading}
-              onChange={(e) =>
-                handleIncludeSubstitutesChange(e.target.checked)
-              }
-              className="h-4 w-4 rounded border-border-default accent-[#37352F]"
-            />
-            <span className="text-text-default">Incluir suplencias</span>
-          </label>
-        </div>
-      </ReportFiltersBar>
+          initialFilters={committedFilters}
+          onApply={handleApply}
+          onClear={handleClear}
+          showDateRange={false}
+          showSubstituteToggle={true}
+          institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+          groupOptions={groupOptions}
+          subjectOptions={subjectOptions}
+          statusOptions={STATUS_OPTIONS}
+          exportButton={
+            canExport ? (
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={loading}
+                className="notion-btn h-9 px-4 text-sm"
+                aria-label="Exportar a CSV"
+              >
+                Exportar CSV
+              </button>
+            ) : undefined
+          }
+        />
       </fieldset>
 
       {/* Tabla */}
