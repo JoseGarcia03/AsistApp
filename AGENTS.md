@@ -16,7 +16,10 @@ Orden recomendado para cambios normales: `pnpm lint` -> `pnpm exec tsc --noEmit`
 ## 2) Estado real de testing (hoy)
 
 - Vitest existe (`vitest.config.ts`) y busca `**/__tests__/**/*.test.{ts,tsx}`.
-- Actualmente no hay archivos `__tests__` en el repo; `pnpm test` puede correr sin casos.
+- **12 tests unitarios** existen hoy:
+  - `features/asistencia/__tests__/` — 6 tests (schemas, validation, UI components)
+  - `features/reportes/__tests__/` — 5 tests (schemas, permissions, export-csv, date-validation, role-access)
+  - `hooks/__tests__/` — 1 test (`use-debounce.test.ts`)
 - Playwright esta configurado (`playwright.config.ts`) para `./e2e` y carga `.env.test`.
 - Actualmente no existe carpeta `e2e/`; no asumas E2E activos sin crearlos.
 
@@ -27,8 +30,11 @@ Orden recomendado para cambios normales: `pnpm lint` -> `pnpm exec tsc --noEmit`
 - Proteccion de rutas: `proxy.ts` en raiz (Next.js 16). No usar `middleware.ts`.
 - Matriculas: vista global en `app/(dashboard)/matriculas/page.tsx` y panel por grupo en `app/(dashboard)/grupos/[id]/page.tsx`.
 - Desde `grupos`, la accion de fila "Ver matriculas" navega al panel por grupo (`/grupos/[id]`).
+- Dashboard: `/dashboard` es un placeholder vacio; no hay KPIs renderizados aun.
+- Configuracion: `/configuracion` no tiene pagina implementada; solo existe el item de navegacion.
 - Capa de dominio: `features/<dominio>/actions` + `features/<dominio>/components`.
 - Shared/core: `lib/` (auth, db, permisos, helpers, schemas, hooks, constants).
+- Hook adicional fuera de `lib/`: `hooks/use-debounce.ts` (desvio temporal de convencion).
 
 Regla estricta: `lib/` no importa de `features/`.
 

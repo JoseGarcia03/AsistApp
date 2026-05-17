@@ -61,8 +61,12 @@ lib/
   permissions/index.ts      # Mapa de permisos + canEditUser
   helpers/                  # Helpers reusables entre features
   schemas/                  # Schemas Zod
-  hooks/                    # React hooks compartidos
+  hooks/                    # React hooks compartidos (use-dialog-param)
   constants/                # Constantes (navegación, filtros, etc.)
+
+hooks/                      # Hook adicional a nivel root (use-debounce) — desvío temporal de convención
+  use-debounce.ts
+  __tests__/use-debounce.test.ts
 
 prisma/
   schema.prisma
@@ -283,6 +287,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - **Tipos**: preferir `interface` para props de componentes, `type` para uniones / shapes derivados.
 - **Server actions**: archivo dedicado en `features/X/actions/Y-X.ts`. Marcado con `"use server"`.
 - **Schemas Zod**: en `lib/schemas/`. Exportar tanto schema como tipo inferido (`UsuarioCreateInput`).
+- **Hooks compartidos**: preferir `lib/hooks/`; `hooks/` a nivel root es un desvío temporal (`use-debounce`).
 - **No usar `bcrypt`**. Better Auth maneja el hashing internamente.
 - **Form dialogs**: usar `useDialogParam("nuevo" | "editar")` para que la URL sea fuente de verdad. Reset del state al abrir, no al cerrar (más robusto).
 
@@ -309,13 +314,15 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 ### Módulos cerrados
 
 - **Usuarios**: vista, crear, editar, permisos, audit log, protección de rutas.
-- **Instituciones**: registro público con `REGISTRATION_CODE`, listado para SUPER_ADMIN, creación/edición interna.
+- **Instituciones**: registro público con `REGISTRATION_CODE`, listado para SUPER_ADMIN, creación/edición/toggle interna.
 - **Grupos**: CRUD completo + toggle + soft delete con bloqueo por dependencias.
 - **Materias**: CRUD completo + toggle + soft delete con bloqueo por asignaciones activas.
-- **Años escolares**: CRUD completo + toggle con auto-reemplazo del año activo + soft delete bloqueado si tiene assignments o enrollments asociados (cualquiera, no solo activas).
+- **Años escolares**: CRUD completo + toggle con auto-reemplazo del año activo + soft delete bloqueado si tiene assignments o enrollments asociados.
 - **Asignaciones**: listado, creación, edición, toggle y eliminación con validaciones de año/grupo/materia/profesor en scope tenant.
-- **Alumnos**: vista y acciones de gestión dentro del dashboard.
-- **Matrículas**: vista global (`/matriculas`), panel por grupo (`/grupos/[id]`), acciones crear/transferir/retirar e impacto para confirmaciones.
+- **Alumnos**: vista y acciones de gestión (CRUD + toggle + soft delete) dentro del dashboard.
+- **Matrículas**: vista global (`/matriculas`), panel por grupo (`/grupos/[id]`), acciones crear/transferir/retirar.
+- **Asistencias**: toma de asistencia por fecha y asignación, edición, calendario de navegación, panel de sesión, bulk mark present.
+- **Reportes**: hub con 4 reportes tabulares (Asistencia, Matrículas, Asignaciones/Suplencias, Auditoría) con filtros, KPIs, paginación y export CSV.
 
 ### Infraestructura
 
@@ -324,18 +331,20 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 - Proxy de protección de rutas activo.
 - Hook de `lastLoginAt` activo.
 - Sidebar responsive con drawer en mobile.
+- 12 tests unitarios activos (Vitest).
 
 ### Próximo módulo sugerido
 
-**Asistencias (Attendance)**. Es el siguiente paso natural para consumir asignaciones y matrículas activas en clase, con reglas por fecha/cierre de año escolar y reportes operativos.
+**Dashboard con KPIs reales**. Hoy `/dashboard` es un placeholder (`<div>Dashboard</div>`). Podría mostrar resumen operativo del día: asistencia del día, matrículas activas, alertas de suplencias, años escolares próximos a cerrar.
+
+**Configuración**: existe el ítem de navegación `configuracion.view` pero no hay página ni feature implementada.
 
 ### Deuda técnica menor (no bloquea nada)
 
-- Opciones de rol dinámicas en form de edición de usuarios (caso SUPER_ADMIN editando SUPER_ADMIN).
-- Cleanup en `useEffect` de fetch en `UsuarioEditDialog` (race condition al abrir/cerrar rápido).
-- Coherencia entre `expiresIn` (30 días) y `maxAge` (8 horas) de cookie en Better Auth.
-- Desactivación/reactivación de instituciones (análisis de impacto pendiente).
-- Errores TS conocidos en `*-create-form.tsx` y `*-edit-form.tsx` de grupos y materias por incompatibilidad Zod v4 `z.preprocess` + RHF `zodResolver`. No bloquean runtime.
+- Opciones de rol dinámicas en form de edición de usuarios (caso SUPER_ADMIN editando SUPER_ADMIN). Hoy el select de rol no ofrece `SUPER_ADMIN` como opción.
+- Coherencia entre `expiresIn` (30 días) y `maxAge` (8 horas / 5 min) de cookie en Better Auth (`lib/auth/server.ts`).
+- Errores TS conocidos en `*-create-form.tsx` y `*-edit-form.tsx` de **grupos, materias y años escolares** por incompatibilidad Zod v4 `z.preprocess` + RHF `zodResolver`. No bloquean runtime.
+- Consolidar `hooks/use-debounce.ts` bajo `lib/hooks/` para respetar la convención de estructura.
 
 ---
 
