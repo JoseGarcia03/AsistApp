@@ -15,6 +15,7 @@ import ReportFiltersBar from "@/features/reportes/components/report-filters-bar"
 import Pagination from "@/components/ui/pagination";
 import EmptyState from "@/components/ui/empty-state";
 import { feedback } from "@/lib/helpers/feedback-toast";
+import { ReportLoadingOverlay } from "@/features/reportes/components/report-loading-overlay";
 import type {
   EnrollmentReportData,
 } from "@/features/reportes/actions/get-enrollment-report";
@@ -257,58 +258,60 @@ export default function EnrollmentReportView({
       </ReportFiltersBar>
 
       {/* Tabla */}
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={UserCheck}
-          title="Sin datos de matrículas"
-          description="No se encontraron matrículas para los filtros seleccionados."
-        />
-      ) : (
-        <>
-          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full">
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left whitespace-nowrap">Estudiante</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Documento</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Año Escolar</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Estado</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Fecha Matrícula</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Última Actualización</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="font-medium whitespace-nowrap">{row.studentName}</td>
-                    <td className="text-text-secondary whitespace-nowrap">{row.document}</td>
-                    <td className="whitespace-nowrap">{row.groupName}</td>
-                    <td className="whitespace-nowrap">{row.schoolYearName}</td>
-                    <td className="whitespace-nowrap">
-                      <EnrollmentStatusBadge status={row.status as string} />
-                    </td>
-                    <td className="whitespace-nowrap text-text-secondary">
-                      {formatDate(row.enrollmentDate)}
-                    </td>
-                    <td className="whitespace-nowrap text-text-secondary">
-                      {formatDate(row.lastUpdate)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Paginación */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalCount}
-            itemsPerPage={pageSize}
+      <ReportLoadingOverlay loading={loading}>
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={UserCheck}
+            title="Sin datos de matrículas"
+            description="No se encontraron matrículas para los filtros seleccionados."
           />
-        </>
-      )}
+        ) : (
+          <>
+            <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
+              <table className="notion-table min-w-full">
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-left whitespace-nowrap">Estudiante</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Documento</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Año Escolar</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Estado</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Fecha Matrícula</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Última Actualización</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr key={idx}>
+                      <td className="font-medium whitespace-nowrap">{row.studentName}</td>
+                      <td className="text-text-secondary whitespace-nowrap">{row.document}</td>
+                      <td className="whitespace-nowrap">{row.groupName}</td>
+                      <td className="whitespace-nowrap">{row.schoolYearName}</td>
+                      <td className="whitespace-nowrap">
+                        <EnrollmentStatusBadge status={row.status as string} />
+                      </td>
+                      <td className="whitespace-nowrap text-text-secondary">
+                        {formatDate(row.enrollmentDate)}
+                      </td>
+                      <td className="whitespace-nowrap text-text-secondary">
+                        {formatDate(row.lastUpdate)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Paginación */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalCount}
+              itemsPerPage={pageSize}
+            />
+          </>
+        )}
+      </ReportLoadingOverlay>
     </div>
   );
 }

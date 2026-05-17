@@ -16,6 +16,7 @@ import ReportFiltersBar from "@/features/reportes/components/report-filters-bar"
 import Pagination from "@/components/ui/pagination";
 import EmptyState from "@/components/ui/empty-state";
 import { feedback } from "@/lib/helpers/feedback-toast";
+import { ReportLoadingOverlay } from "@/features/reportes/components/report-loading-overlay";
 import type {
   AttendanceReportData,
 } from "@/features/reportes/actions/get-attendance-report";
@@ -250,58 +251,60 @@ export default function AttendanceReportView({
       />
 
       {/* Tabla */}
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={ClipboardCheck}
-          title="Sin datos de asistencia"
-          description="No se encontraron registros para los filtros seleccionados."
-        />
-      ) : (
-        <>
-          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full">
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left whitespace-nowrap">Fecha</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Estudiante</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Documento</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Materia</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Estado</th>
-                  <th scope="col" className="text-left">Observaciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="whitespace-nowrap">
-                      {formatDate(row.date)}
-                    </td>
-                    <td className="font-medium whitespace-nowrap">{row.studentName}</td>
-                    <td className="text-text-secondary whitespace-nowrap">{row.document}</td>
-                    <td className="whitespace-nowrap">{row.groupName}</td>
-                    <td className="whitespace-nowrap">{row.subjectName}</td>
-                    <td className="whitespace-nowrap">
-                      <StatusBadge status={row.status as string} />
-                    </td>
-                    <td className="max-w-xs truncate text-text-secondary">
-                      {row.observations ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Paginación */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalCount}
-            itemsPerPage={pageSize}
+      <ReportLoadingOverlay loading={loading}>
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={ClipboardCheck}
+            title="Sin datos de asistencia"
+            description="No se encontraron registros para los filtros seleccionados."
           />
-        </>
-      )}
+        ) : (
+          <>
+            <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
+              <table className="notion-table min-w-full">
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-left whitespace-nowrap">Fecha</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Estudiante</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Documento</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Materia</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Estado</th>
+                    <th scope="col" className="text-left">Observaciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr key={idx}>
+                      <td className="whitespace-nowrap">
+                        {formatDate(row.date)}
+                      </td>
+                      <td className="font-medium whitespace-nowrap">{row.studentName}</td>
+                      <td className="text-text-secondary whitespace-nowrap">{row.document}</td>
+                      <td className="whitespace-nowrap">{row.groupName}</td>
+                      <td className="whitespace-nowrap">{row.subjectName}</td>
+                      <td className="whitespace-nowrap">
+                        <StatusBadge status={row.status as string} />
+                      </td>
+                      <td className="max-w-xs truncate text-text-secondary">
+                        {row.observations ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Paginación */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalCount}
+              itemsPerPage={pageSize}
+            />
+          </>
+        )}
+      </ReportLoadingOverlay>
     </div>
   );
 }

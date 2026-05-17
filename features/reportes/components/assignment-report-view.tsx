@@ -15,6 +15,7 @@ import ReportFiltersBar from "@/features/reportes/components/report-filters-bar"
 import Pagination from "@/components/ui/pagination";
 import EmptyState from "@/components/ui/empty-state";
 import { feedback } from "@/lib/helpers/feedback-toast";
+import { ReportLoadingOverlay } from "@/features/reportes/components/report-loading-overlay";
 import type {
   AssignmentReportData,
 } from "@/features/reportes/actions/get-assignment-report";
@@ -270,60 +271,62 @@ export default function AssignmentReportView({
       </ReportFiltersBar>
 
       {/* Tabla */}
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={GraduationCap}
-          title="Sin datos de asignaciones"
-          description="No se encontraron asignaciones para los filtros seleccionados."
-        />
-      ) : (
-        <>
-          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full">
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left whitespace-nowrap">Docente</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Materia</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Tipo</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Inicio Suplencia</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Fin Suplencia</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="font-medium whitespace-nowrap">{row.teacherName}</td>
-                    <td className="whitespace-nowrap">{row.groupName}</td>
-                    <td className="whitespace-nowrap">{row.subjectName}</td>
-                    <td className="whitespace-nowrap">
-                      <TypeBadge type={row.type} />
-                    </td>
-                    <td className="whitespace-nowrap text-text-secondary">
-                      {row.substituteFrom ? formatDate(row.substituteFrom) : "—"}
-                    </td>
-                    <td className="whitespace-nowrap text-text-secondary">
-                      {row.substituteTo ? formatDate(row.substituteTo) : "—"}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <StatusBadge status={row.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Paginación */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalCount}
-            itemsPerPage={pageSize}
+      <ReportLoadingOverlay loading={loading}>
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={GraduationCap}
+            title="Sin datos de asignaciones"
+            description="No se encontraron asignaciones para los filtros seleccionados."
           />
-        </>
-      )}
+        ) : (
+          <>
+            <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
+              <table className="notion-table min-w-full">
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-left whitespace-nowrap">Docente</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Materia</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Tipo</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Inicio Suplencia</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Fin Suplencia</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr key={idx}>
+                      <td className="font-medium whitespace-nowrap">{row.teacherName}</td>
+                      <td className="whitespace-nowrap">{row.groupName}</td>
+                      <td className="whitespace-nowrap">{row.subjectName}</td>
+                      <td className="whitespace-nowrap">
+                        <TypeBadge type={row.type} />
+                      </td>
+                      <td className="whitespace-nowrap text-text-secondary">
+                        {row.substituteFrom ? formatDate(row.substituteFrom) : "—"}
+                      </td>
+                      <td className="whitespace-nowrap text-text-secondary">
+                        {row.substituteTo ? formatDate(row.substituteTo) : "—"}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <StatusBadge status={row.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Paginación */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalCount}
+              itemsPerPage={pageSize}
+            />
+          </>
+        )}
+      </ReportLoadingOverlay>
     </div>
   );
 }

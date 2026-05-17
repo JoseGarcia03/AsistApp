@@ -1,10 +1,11 @@
 // features/reportes/components/report-filters-bar.tsx
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import FilterSelect, {
   type FilterOption,
 } from "@/components/forms/filter-select";
+import ReportDatePicker from "@/features/reportes/components/report-date-picker";
 
 interface ReportFiltersBarProps {
   /** Slot para filtros adicionales (checkbox, inputs custom, etc.) */
@@ -70,6 +71,11 @@ export default function ReportFiltersBar({
   exportButton,
   showDateRange = true,
 }: ReportFiltersBarProps) {
+  const todayStr = useMemo(
+    () => new Date().toISOString().split("T")[0],
+    [],
+  );
+
   return (
     <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-end">
       {institutionOptions && onInstitutionChange && (
@@ -135,36 +141,27 @@ export default function ReportFiltersBar({
       {showDateRange && (
         <>
           <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
-            <label
-              htmlFor="filter-date-from"
-              className="text-xs font-medium text-text-secondary"
-            >
+            <label className="text-xs font-medium text-text-secondary">
               Desde
             </label>
-            <input
+            <ReportDatePicker
               id="filter-date-from"
-              type="date"
               value={dateFrom ?? ""}
-              onChange={(e) => onDateFromChange?.(e.target.value)}
-              className="notion-input h-9 px-3 text-sm"
-              aria-label="Fecha desde"
+              onChange={(v) => onDateFromChange?.(v)}
+              ariaLabel="Fecha desde"
             />
           </div>
 
           <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
-            <label
-              htmlFor="filter-date-to"
-              className="text-xs font-medium text-text-secondary"
-            >
+            <label className="text-xs font-medium text-text-secondary">
               Hasta
             </label>
-            <input
+            <ReportDatePicker
               id="filter-date-to"
-              type="date"
               value={dateTo ?? ""}
-              onChange={(e) => onDateToChange?.(e.target.value)}
-              className="notion-input h-9 px-3 text-sm"
-              aria-label="Fecha hasta"
+              onChange={(v) => onDateToChange?.(v)}
+              maxDate={todayStr}
+              ariaLabel="Fecha hasta"
             />
           </div>
         </>

@@ -16,6 +16,7 @@ import ReportFiltersBar from "@/features/reportes/components/report-filters-bar"
 import Pagination from "@/components/ui/pagination";
 import EmptyState from "@/components/ui/empty-state";
 import { feedback } from "@/lib/helpers/feedback-toast";
+import { ReportLoadingOverlay } from "@/features/reportes/components/report-loading-overlay";
 import type {
   AuditReportData,
 } from "@/features/reportes/actions/get-audit-report";
@@ -298,92 +299,94 @@ export default function AuditReportView({
       </p>
 
       {/* Tabla */}
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={ShieldAlert}
-          title="Sin registros de auditoría"
-          description="No se encontraron cambios para los filtros seleccionados en este período."
-        />
-      ) : (
-        <>
-          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full">
-              <thead>
-                <tr>
-                  <th scope="col" className="w-8" />
-                  <th scope="col" className="text-left whitespace-nowrap">Fecha</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Usuario</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Modelo</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Acción</th>
-                  <th scope="col" className="text-left whitespace-nowrap">ID Registro</th>
-                  <th scope="col" className="text-left whitespace-nowrap">Institución</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, idx) => (
-                  <Fragment key={idx}>
-                    <tr className="group">
-                      <td className="text-center">
-                        {row.changes && row.changes !== "null" &&
-                         row.changes !== "undefined" ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleRow(idx)}
-                            className="text-text-secondary hover:text-text-default"
-                            aria-label={
-                              expandedRows.has(idx)
-                                ? "Colapsar cambios"
-                                : "Expandir cambios"
-                            }
-                          >
-                            {expandedRows.has(idx) ? (
-                              <ChevronDown size={14} />
-                            ) : (
-                              <ChevronRight size={14} />
-                            )}
-                          </button>
-                        ) : null}
-                      </td>
-                      <td className="whitespace-nowrap text-text-secondary">
-                        {formatDateTime(row.date)}
-                      </td>
-                      <td className="font-medium whitespace-nowrap">{row.userName ?? "Sistema"}</td>
-                      <td className="whitespace-nowrap">{row.model}</td>
-                      <td className="whitespace-nowrap">
-                        <ActionBadge action={row.action} />
-                      </td>
-                      <td className="font-mono text-xs text-text-secondary whitespace-nowrap">
-                        {shortId(row.recordId)}
-                      </td>
-                      <td className="text-text-secondary whitespace-nowrap">
-                        {row.institutionName ?? "—"}
-                      </td>
-                    </tr>
-                    {expandedRows.has(idx) && row.changes && (
-                      <tr>
-                        <td colSpan={7} className="bg-bg-subtle p-0">
-                          <ChangesDiffCard
-                            changes={row.changes}
-                            onClose={() => toggleRow(idx)}
-                          />
+      <ReportLoadingOverlay loading={loading}>
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={ShieldAlert}
+            title="Sin registros de auditoría"
+            description="No se encontraron cambios para los filtros seleccionados en este período."
+          />
+        ) : (
+          <>
+            <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
+              <table className="notion-table min-w-full">
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-8" />
+                    <th scope="col" className="text-left whitespace-nowrap">Fecha</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Usuario</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Modelo</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Acción</th>
+                    <th scope="col" className="text-left whitespace-nowrap">ID Registro</th>
+                    <th scope="col" className="text-left whitespace-nowrap">Institución</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <Fragment key={idx}>
+                      <tr className="group">
+                        <td className="text-center">
+                          {row.changes && row.changes !== "null" &&
+                           row.changes !== "undefined" ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleRow(idx)}
+                              className="text-text-secondary hover:text-text-default"
+                              aria-label={
+                                expandedRows.has(idx)
+                                  ? "Colapsar cambios"
+                                  : "Expandir cambios"
+                              }
+                            >
+                              {expandedRows.has(idx) ? (
+                                <ChevronDown size={14} />
+                              ) : (
+                                <ChevronRight size={14} />
+                              )}
+                            </button>
+                          ) : null}
+                        </td>
+                        <td className="whitespace-nowrap text-text-secondary">
+                          {formatDateTime(row.date)}
+                        </td>
+                        <td className="font-medium whitespace-nowrap">{row.userName ?? "Sistema"}</td>
+                        <td className="whitespace-nowrap">{row.model}</td>
+                        <td className="whitespace-nowrap">
+                          <ActionBadge action={row.action} />
+                        </td>
+                        <td className="font-mono text-xs text-text-secondary whitespace-nowrap">
+                          {shortId(row.recordId)}
+                        </td>
+                        <td className="text-text-secondary whitespace-nowrap">
+                          {row.institutionName ?? "—"}
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      {expandedRows.has(idx) && row.changes && (
+                        <tr>
+                          <td colSpan={7} className="bg-bg-subtle p-0">
+                            <ChangesDiffCard
+                              changes={row.changes}
+                              onClose={() => toggleRow(idx)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Paginación */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalCount}
-            itemsPerPage={pageSize}
-          />
-        </>
-      )}
+            {/* Paginación */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalCount}
+              itemsPerPage={pageSize}
+            />
+          </>
+        )}
+      </ReportLoadingOverlay>
     </div>
   );
 }
