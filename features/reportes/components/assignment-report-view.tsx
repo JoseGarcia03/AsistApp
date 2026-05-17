@@ -1,7 +1,7 @@
 // features/reportes/components/assignment-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { can } from "@/lib/permissions";
@@ -75,6 +75,7 @@ export default function AssignmentReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
+  const isUpdatingFilter = useRef(false);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -117,6 +118,9 @@ export default function AssignmentReportView({
   // ─── Handlers de filtros ──────────────────────────────
   const updateFilter = useCallback(
     (key: string, value: string) => {
+      if (isUpdatingFilter.current) return;
+      isUpdatingFilter.current = true;
+
       const params = new URLSearchParams(searchParams.toString());
       if (!value || value === "all") {
         params.delete(key);
@@ -126,12 +130,19 @@ export default function AssignmentReportView({
       // Resetear página al cambiar filtros
       params.delete("page");
       router.push(`${pathname}?${params.toString()}`);
+
+      setTimeout(() => {
+        isUpdatingFilter.current = false;
+      }, 500);
     },
     [router, pathname, searchParams],
   );
 
   const handleIncludeSubstitutesChange = useCallback(
     (checked: boolean) => {
+      if (isUpdatingFilter.current) return;
+      isUpdatingFilter.current = true;
+
       const params = new URLSearchParams(searchParams.toString());
       if (checked) {
         params.delete("includeSubstitutes");
@@ -140,6 +151,10 @@ export default function AssignmentReportView({
       }
       params.delete("page");
       router.push(`${pathname}?${params.toString()}`);
+
+      setTimeout(() => {
+        isUpdatingFilter.current = false;
+      }, 500);
     },
     [router, pathname, searchParams],
   );
