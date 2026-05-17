@@ -10,9 +10,13 @@ type Session = typeof auth.$Infer.Session;
 
 interface SidebarShellProps {
   session: Session;
+  institutionName?: string | null;
 }
 
-export default function SidebarShell({ session }: SidebarShellProps) {
+export default function SidebarShell({
+  session,
+  institutionName,
+}: SidebarShellProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -46,7 +50,7 @@ export default function SidebarShell({ session }: SidebarShellProps) {
 
       {/* Sidebar desktop — siempre visible */}
       <div className="hidden lg:block">
-        <Sidebar session={session} />
+        <Sidebar session={session} institutionName={institutionName} />
       </div>
 
       {/* Overlay — solo mobile cuando está abierto */}
@@ -65,7 +69,11 @@ export default function SidebarShell({ session }: SidebarShellProps) {
         }`}
       >
         <div className="relative h-full">
-          <Sidebar session={session} onNavigate={() => setOpen(false)} />
+          <Sidebar
+            session={session}
+            institutionName={institutionName}
+            onNavigate={() => setOpen(false)}
+          />
           <button
             onClick={() => setOpen(false)}
             className="absolute top-3 right-3 p-1.5 rounded-md text-[#9B9A97] hover:bg-[#37352F]/5 transition-colors"

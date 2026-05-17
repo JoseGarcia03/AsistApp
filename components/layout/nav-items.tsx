@@ -14,6 +14,8 @@ interface NavItemProps {
    * Útil para rutas raíz como "/" que serían padre de todo.
    */
   exact?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export default function NavItem({
@@ -22,6 +24,8 @@ export default function NavItem({
   icon: Icon,
   onNavigate,
   exact = false,
+  disabled = false,
+  disabledReason,
 }: NavItemProps) {
   const pathname = usePathname();
 
@@ -29,12 +33,27 @@ export default function NavItem({
     ? pathname === href
     : pathname === href || pathname.startsWith(`${href}/`);
 
+  const baseClasses = `sidebar-item ${active ? "active" : ""}`;
+
+  if (disabled) {
+    return (
+      <span
+        className={`${baseClasses} opacity-50 cursor-not-allowed pointer-events-none`}
+        title={disabledReason ?? "No disponible"}
+        aria-disabled="true"
+      >
+        <Icon size={16} aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
+  }
+
   return (
     <Link
       href={href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`sidebar-item ${active ? "active" : ""}`}
+      className={baseClasses}
     >
       <Icon size={16} aria-hidden="true" />
       <span>{label}</span>

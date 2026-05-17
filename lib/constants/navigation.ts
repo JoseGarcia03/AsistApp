@@ -22,6 +22,10 @@ export interface NavLink {
   icon: LucideIcon;
   /** Permiso requerido para que el item aparezca en el sidebar */
   permission: Permission;
+  /** Si es true, el item se muestra deshabilitado (no navegable) */
+  disabled?: boolean;
+  /** Tooltip / razon del por que esta deshabilitado */
+  disabledReason?: string;
 }
 
 export const navItems: readonly NavLink[] = [
@@ -99,6 +103,8 @@ export const bottomItems: readonly NavLink[] = [
     href: "/configuracion",
     icon: Settings,
     permission: "configuracion.view",
+    disabled: true,
+    disabledReason: "Próximamente",
   },
 ] as const;
 
