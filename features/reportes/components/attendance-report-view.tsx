@@ -1,7 +1,7 @@
 // features/reportes/components/attendance-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import { can } from "@/lib/permissions";
@@ -81,6 +81,12 @@ export default function AttendanceReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
+  const isTransitioning = useRef(false);
+
+  // Reset transition lock when filters change (navigation completed)
+  useEffect(() => {
+    isTransitioning.current = false;
+  }, [initialFilters]);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -125,6 +131,9 @@ export default function AttendanceReportView({
   // ─── Handlers de filtros ──────────────────────────────
   const updateFilter = useCallback(
     (key: string, value: string) => {
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
+
       const params = new URLSearchParams(searchParams.toString());
       if (!value || value === "all") {
         params.delete(key);

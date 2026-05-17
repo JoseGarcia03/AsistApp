@@ -1,7 +1,7 @@
 // features/reportes/components/audit-report-view.tsx
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ShieldAlert, ChevronDown, ChevronRight } from "lucide-react";
 import { can } from "@/lib/permissions";
@@ -88,6 +88,12 @@ export default function AuditReportView({
   const [error, setError] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
+  const isTransitioning = useRef(false);
+
+  // Reset transition lock when filters change (navigation completed)
+  useEffect(() => {
+    isTransitioning.current = false;
+  }, [initialFilters]);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -132,6 +138,9 @@ export default function AuditReportView({
   // ─── Handlers de filtros ──────────────────────────────
   const updateFilter = useCallback(
     (key: string, value: string) => {
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
+
       const params = new URLSearchParams(searchParams.toString());
       if (!value || value === "all") {
         params.delete(key);

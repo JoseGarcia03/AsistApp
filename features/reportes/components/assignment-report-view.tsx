@@ -75,7 +75,12 @@ export default function AssignmentReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
-  const isUpdatingFilter = useRef(false);
+  const isTransitioning = useRef(false);
+
+  // Reset transition lock when filters change (navigation completed)
+  useEffect(() => {
+    isTransitioning.current = false;
+  }, [initialFilters]);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -118,8 +123,8 @@ export default function AssignmentReportView({
   // ─── Handlers de filtros ──────────────────────────────
   const updateFilter = useCallback(
     (key: string, value: string) => {
-      if (isUpdatingFilter.current) return;
-      isUpdatingFilter.current = true;
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
 
       const params = new URLSearchParams(searchParams.toString());
       if (!value || value === "all") {
@@ -130,18 +135,14 @@ export default function AssignmentReportView({
       // Resetear página al cambiar filtros
       params.delete("page");
       router.push(`${pathname}?${params.toString()}`);
-
-      setTimeout(() => {
-        isUpdatingFilter.current = false;
-      }, 500);
     },
     [router, pathname, searchParams],
   );
 
   const handleIncludeSubstitutesChange = useCallback(
     (checked: boolean) => {
-      if (isUpdatingFilter.current) return;
-      isUpdatingFilter.current = true;
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
 
       const params = new URLSearchParams(searchParams.toString());
       if (checked) {
@@ -151,10 +152,6 @@ export default function AssignmentReportView({
       }
       params.delete("page");
       router.push(`${pathname}?${params.toString()}`);
-
-      setTimeout(() => {
-        isUpdatingFilter.current = false;
-      }, 500);
     },
     [router, pathname, searchParams],
   );

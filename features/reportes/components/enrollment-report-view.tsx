@@ -1,7 +1,7 @@
 // features/reportes/components/enrollment-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { UserCheck } from "lucide-react";
 import { can } from "@/lib/permissions";
@@ -80,6 +80,12 @@ export default function EnrollmentReportView({
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [schoolYearOptions] = useState<FilterOption[]>(initialFilterOptions.schoolYears);
   const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
+  const isTransitioning = useRef(false);
+
+  // Reset transition lock when filters change (navigation completed)
+  useEffect(() => {
+    isTransitioning.current = false;
+  }, [initialFilters]);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -120,6 +126,9 @@ export default function EnrollmentReportView({
   // ─── Handlers de filtros ──────────────────────────────
   const updateFilter = useCallback(
     (key: string, value: string) => {
+      if (isTransitioning.current) return;
+      isTransitioning.current = true;
+
       const params = new URLSearchParams(searchParams.toString());
       if (!value || value === "all") {
         params.delete(key);
