@@ -47,10 +47,16 @@ export default function ReportDatePicker({
   id,
   ariaLabel,
 }: ReportDatePickerProps) {
+  const [clientToday, setClientToday] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setClientToday(new Date());
+  }, []);
+
   const selectedDate = useMemo(() => {
-    if (!value) return new Date();
+    if (!value) return clientToday ?? new Date();
     return parseISODate(value);
-  }, [value]);
+  }, [value, clientToday]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
@@ -216,7 +222,7 @@ export default function ReportDatePicker({
               if (day === null) return <div key={`e-${i}`} />;
 
               const currentDate = new Date(viewYear, viewMonth, day);
-              const isToday = isSameDayCalendar(currentDate, new Date());
+              const isToday = clientToday ? isSameDayCalendar(currentDate, clientToday) : false;
               const isSelected = value
                 ? isSameDayCalendar(currentDate, parseISODate(value))
                 : false;
