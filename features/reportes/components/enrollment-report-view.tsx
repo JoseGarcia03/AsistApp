@@ -210,7 +210,8 @@ export default function EnrollmentReportView({
       <KpiCardGrid items={kpis} />
 
       {/* Filtros */}
-      <ReportFiltersBar
+      <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
+        <ReportFiltersBar
         showDateRange={false}
         institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
         institutionValue={initialFilters.institutionId ?? ""}
@@ -254,6 +255,7 @@ export default function EnrollmentReportView({
           </div>
         )}
       </ReportFiltersBar>
+      </fieldset>
 
       {/* Tabla */}
       <ReportLoadingOverlay loading={loading}>

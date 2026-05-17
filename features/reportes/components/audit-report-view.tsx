@@ -237,7 +237,8 @@ export default function AuditReportView({
       <KpiCardGrid items={kpis} />
 
       {/* Filtros */}
-      <ReportFiltersBar
+      <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
+        <ReportFiltersBar
         dateFrom={initialFilters.dateFrom ?? getDefaultAuditDateFrom()}
         dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
         onDateFromChange={(v) => updateFilter("dateFrom", v)}
@@ -276,6 +277,7 @@ export default function AuditReportView({
           />
         </div>
       </ReportFiltersBar>
+      </fieldset>
 
       {/* Mensaje informativo del rango activo */}
       <p className="text-xs text-text-secondary">

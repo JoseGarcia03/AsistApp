@@ -218,7 +218,8 @@ export default function AttendanceReportView({
       <KpiCardGrid items={kpis} />
 
       {/* Filtros */}
-      <ReportFiltersBar
+      <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0">
+        <ReportFiltersBar
         dateFrom={initialFilters.dateFrom ?? getDefaultDateFrom()}
         dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
         onDateFromChange={(v) => updateFilter("dateFrom", v)}
@@ -249,6 +250,7 @@ export default function AttendanceReportView({
           ) : undefined
         }
       />
+      </fieldset>
 
       {/* Tabla */}
       <ReportLoadingOverlay loading={loading}>
