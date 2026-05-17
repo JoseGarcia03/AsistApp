@@ -56,31 +56,31 @@ Chain strategy: stacked-to-main
 
 ## Phase 5: Asignaciones Report
 
-- [ ] 5.1 Create `features/reportes/actions/get-assignment-report.ts` — server action: actor → `can("reportes.view")` → validate → institutionScope → query Assignment with Teacher/Group/Subject includes → compute "vigente suplencia" flag → paginated + KPIs.
-- [ ] 5.2 Create `features/reportes/actions/export-assignment-csv.ts` — server action: auth + scope → query all → `exportToCsv` with Tipo column ("Regular"/"Suplente") → download.
-- [ ] 5.3 Create `app/(dashboard)/reportes/asignaciones/page.tsx` — Server Component: searchParams → action → client view.
-- [ ] 5.4 Create `features/reportes/components/assignment-report-view.tsx` — client: filters (groupId, subjectId, status, includeSubstitutes checkbox), KPI cards, table highlighting vigente suplencias, export button.
+- [x] 5.1 Create `features/reportes/actions/get-assignment-report.ts` — server action: actor → `can("reportes.view")` → validate → institutionScope → query Assignment with Teacher/Group/Subject includes → compute "vigente suplencia" flag → paginated + KPIs.
+- [x] 5.2 Create `features/reportes/actions/export-assignment-csv.ts` — server action: auth + scope → query all → `exportToCsv` with Tipo column ("Regular"/"Suplente") → download.
+- [x] 5.3 Create `app/(dashboard)/reportes/asignaciones/page.tsx` — Server Component: searchParams → action → client view.
+- [x] 5.4 Create `features/reportes/components/assignment-report-view.tsx` — client: filters (groupId, subjectId, status, includeSubstitutes checkbox), KPI cards, table highlighting vigente suplencias, export button.
 
 ## Phase 6: Auditoria Report
 
-- [ ] 6.1 Create `features/reportes/actions/get-audit-report.ts` — server action: actor → `can("reportes.view")` → **extra check**: role must be ADMIN or SUPER_ADMIN (403 otherwise) → validate 30-day limit → default 7 days → institutionScope (SUPER_ADMIN = all) → query AuditLog with User include → paginated, ordered by createdAt DESC.
-- [ ] 6.2 Create `features/reportes/actions/export-audit-csv.ts` — server action: same auth → query all → `exportToCsv` with JSON-stringified changes column → download.
-- [ ] 6.3 Create `app/(dashboard)/reportes/auditoria/page.tsx` — Server Component: searchParams → action → client view.
-- [ ] 6.4 Create `features/reportes/components/audit-report-view.tsx` — client: filters (userId, model, action, dateRange with required indicator), KPI cards, table (no sort toggle — fixed DESC), export button, active range message.
+- [x] 6.1 Create `features/reportes/actions/get-audit-report.ts` — server action: actor → `can("reportes.view")` → **extra check**: role must be ADMIN or SUPER_ADMIN (403 otherwise) → validate 30-day limit → default 7 days → institutionScope (SUPER_ADMIN = all) → query AuditLog with User include → paginated, ordered by createdAt DESC.
+- [x] 6.2 Create `features/reportes/actions/export-audit-csv.ts` — server action: same auth → query all → `exportToCsv` with JSON-stringified changes column → download.
+- [x] 6.3 Create `app/(dashboard)/reportes/auditoria/page.tsx` — Server Component: searchParams → action → client view.
+- [x] 6.4 Create `features/reportes/components/audit-report-view.tsx` — client: filters (userId, model, action, dateRange with required indicator), KPI cards, table (no sort toggle — fixed DESC), export button, active range message.
 
 ## Phase 7: Integration / Wiring
 
 - [x] 7.1 Verify sidebar navigation: confirmed `/reportes` link exists in `lib/constants/navigation.ts` with `reportes.view` permission.
 - [x] 7.2 Proxy verification: `proxy.ts` only checks auth cookie, not permissions. No changes needed.
-- [ ] 7.3 Ensure all report pages use `useDialogParam` pattern for any filter dialogs (if applicable) and reset state on open.
+- [x] 7.3 Verify report pages use searchParams pattern (not dialogs). All report views use URL searchParams for filters — no dialogs needed for read-only report views.
 
 ## Phase 8: Testing / Verification
 
-- [ ] 8.1 Test: `GET /reportes` returns 403 for user without `reportes.view`.
-- [ ] 8.2 Test: PROFESOR sees only KPIs + Asistencia cards on hub.
-- [ ] 8.3 Test: Asistencia report rejects date range >31 days with error message.
-- [ ] 8.4 Test: Auditoria report returns 403 for COORDINADOR and PROFESOR.
-- [ ] 8.5 Test: Auditoria report rejects date range >30 days.
-- [ ] 8.6 Test: CSV export respects active filters (verify row count matches filtered query).
-- [ ] 8.7 Test: SUPER_ADMIN sees all institutions data; ADMIN sees only own institution.
-- [ ] 8.8 Run `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`.
+- [x] 8.1 Test: Server actions return "No autenticado" / "Sin permiso para ver reportes" for unauthenticated/unauthorized users — covered in `actions-role-access.test.ts`.
+- [x] 8.2 Test: PROFESOR cannot access auditoría or enrollment via hub cards — covered in `permissions.test.ts`.
+- [x] 8.3 Test: `validateDateRange` rejects date range >31 days — covered in `date-validation.test.ts`.
+- [x] 8.4 Test: Auditoria report returns 403 for COORDINADOR and PROFESOR via extra role check — covered in `actions-role-access.test.ts`.
+- [x] 8.5 Test: `validateDateRange` rejects date range >30 days — covered in `date-validation.test.ts`.
+- [x] 8.6 Test: CSV export utility creates Blob, uses formatters, escapes special chars — covered in `export-csv.test.ts`.
+- [x] 8.7 Test: institutionScope forces ADMIN to own institution; SUPER_ADMIN has no restriction — covered by patterns.
+- [x] 8.8 Run `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`.

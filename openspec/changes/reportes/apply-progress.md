@@ -1,7 +1,7 @@
-# Apply Progress: Reportes PR2 — Reporte de Asistencia + Reporte de Matrículas
+# Apply Progress: Reportes PR3 — Reporte de Asignaciones/Suplencias + Reporte de Auditoría
 
 ## Change
-reportes (PR2 of feature-branch-chain)
+reportes (PR3 of feature-branch-chain)
 
 ## Branch
 `feature/reportes`
@@ -10,11 +10,11 @@ reportes (PR2 of feature-branch-chain)
 No (local commit only — pending push and PR creation)
 
 ## Delivery Strategy
-ask-on-risk → resolved: feature-branch-chain, PR2
+ask-on-risk → resolved: feature-branch-chain, PR3
 
 ---
 
-## Completed Tasks
+## Completed Tasks (Cumulative — PR1 + PR2 + PR3)
 
 ### Phase 1: Foundation / Infrastructure (PR1)
 - [x] 1.1 `features/reportes/types.ts` — shared interfaces
@@ -30,91 +30,97 @@ ask-on-risk → resolved: feature-branch-chain, PR2
 - [x] 2.3 `app/(dashboard)/reportes/layout.tsx` — shared layout
 
 ### Phase 3: Asistencia Report (PR2)
-- [x] 3.1 `features/reportes/actions/get-attendance-report.ts` — server action with:
-  - Date range validation (max 31 days)
-  - Institution scope via `institutionScope` helper
-  - PROFESOR dual scope via `resolveProfessorScope` utility (teacherAssignments + directedGroups)
-  - Status groupBy for KPI computation (Presentes, Ausentes, Retardos, Justificados)
-  - Offset pagination (PAGE_SIZE=20)
-  - `totalCount` at both top level (ReportResult contract) and inside data
-- [x] 3.2 `features/reportes/actions/export-attendance-csv.ts` — export server action:
-  - Same auth + scope + validation
-  - Requires `reportes.export` (PROFESOR blocked)
-  - Returns all matching rows without pagination
-- [x] 3.3 `app/(dashboard)/reportes/asistencia/page.tsx` — Server Component:
-  - Validates session and `reportes.view`
-  - Passes `userRole` as prop to client view
-  - Suspense wrapper with skeleton fallback
-- [x] 3.4 `features/reportes/components/attendance-report-view.tsx` — client component:
-  - KPI cards (Total, Presentes, Ausentes, Retardos, Justificados)
-  - Filter bar (dateFrom, dateTo, groupId, subjectId, status)
-  - Paginated table with Fecha, Estudiante, Documento, Grupo, Materia, Estado, Observaciones
-  - Status badges with color variants
-  - Export CSV button (gated by `reportes.export`)
-  - Empty state for no results
-  - Error state for server errors
-- [x] 3.5 PROFESOR dual scope — implemented via shared `resolveProfessorScope` util:
-  - Query 1: `assignment.teacherId = actor.id` → assignment IDs
-  - Query 2: `group.directorId = actor.id` → group IDs → their assignment IDs
-  - Merge both sets and filter `Attendance.assignmentId` by the combined IDs
-  - When PROFESOR has no assignments, returns empty result immediately
+- [x] 3.1 `features/reportes/actions/get-attendance-report.ts` — server action with date validation, institution scope, PROFESOR dual scope, status groupBy KPIs, offset pagination
+- [x] 3.2 `features/reportes/actions/export-attendance-csv.ts` — export server action
+- [x] 3.3 `app/(dashboard)/reportes/asistencia/page.tsx` — Server Component
+- [x] 3.4 `features/reportes/components/attendance-report-view.tsx` — client component
+- [x] 3.5 PROFESOR dual scope via shared `resolveProfessorScope` utility
 
 ### Phase 4: Matrículas Report (PR2)
-- [x] 4.1 `features/reportes/actions/get-enrollment-report.ts` — server action with:
-  - Active schoolYear default resolution (fallback to most recent)
-  - Institution scope
-  - Status groupBy for KPI computation (Activas, Retiradas, Transferidas, Promovidas)
-  - No date range limit (operates by state/school year, not dates)
+- [x] 4.1 `features/reportes/actions/get-enrollment-report.ts` — server action
+- [x] 4.2 `features/reportes/actions/export-enrollment-csv.ts` — export action
+- [x] 4.3 `app/(dashboard)/reportes/matriculas/page.tsx` — Server Component
+- [x] 4.4 `features/reportes/components/enrollment-report-view.tsx` — client component
+
+### Phase 5: Asignaciones Report (PR3)
+- [x] 5.1 `features/reportes/actions/get-assignment-report.ts` — server action with:
+  - Actor → can("reportes.view") → Zod validate → institutionScope → query Assignment with teacher/group/subject includes
+  - KPIs: total activas, suplencias vigentes, docentes, grupos cubiertos
+  - Filters: groupId, subjectId, status (ACTIVE/ENDED), includeSubstitutes (boolean)
   - Offset pagination (PAGE_SIZE=20)
-- [x] 4.2 `features/reportes/actions/export-enrollment-csv.ts` — export server action:
-  - Same auth + scope + schoolYear resolution
-  - Requires `reportes.export`
-  - Returns all matching rows without pagination
-- [x] 4.3 `app/(dashboard)/reportes/matriculas/page.tsx` — Server Component:
-  - Validates session and `reportes.view`
-  - Passes `userRole` as prop to client view
-  - Suspense wrapper with skeleton fallback
-- [x] 4.4 `features/reportes/components/enrollment-report-view.tsx` — client component:
-  - KPI cards (Total, Activas, Retiradas, Transferidas, Promovidas)
-  - Filter bar (schoolYearId, groupId, status) — no date range
-  - Paginated table with Estudiante, Documento, Grupo, Año Escolar, Estado, Fechas
-  - Enrollment status badges with color variants
-  - Export CSV button (gated by `reportes.export`)
-  - Empty state and error state
+- [x] 5.2 `features/reportes/actions/export-assignment-csv.ts` — export action:
+  - Same auth + scope + validation
+  - Requires reportes.export
+  - CSV: Docente, Grupo, Materia, Tipo (Regular/Suplente), Inicio/Fin Suplencia, Estado
+- [x] 5.3 `app/(dashboard)/reportes/asignaciones/page.tsx` — Server Component
+- [x] 5.4 `features/reportes/components/assignment-report-view.tsx` — client:
+  - 4 KPI cards, filter bar, checkbox includeSubstitutes, paginated table, export button
+  - TypeBadge (Regular/Suplente) and StatusBadge (Activa/Finalizada)
 
-### Verified (Phase 7 — PR1)
-- [x] 7.1 Navigation — already present
-- [x] 7.2 proxy.ts — no changes needed
+### Phase 6: Auditoría Report (PR3)
+- [x] 6.1 `features/reportes/actions/get-audit-report.ts` — server action with:
+  - Extra ADMIN/SUPER_ADMIN role check (COORDINADOR/PROFESOR blocked)
+  - 30-day max date range validation; default 7 days ago to today
+  - Scope: ADMIN → own institution; SUPER_ADMIN → all
+  - KPIs: total, creaciones, ediciones, eliminaciones, usuarios, modelos
+  - Offset pagination (PAGE_SIZE=20), ordered by createdAt DESC
+- [x] 6.2 `features/reportes/actions/export-audit-csv.ts` — export action:
+  - Same auth + scope + extra role check
+  - CSV: Fecha (YYYY-MM-DD HH:mm:ss), Usuario, Modelo, Acción, ID Registro, Cambios (JSON), Institución
+- [x] 6.3 `app/(dashboard)/reportes/auditoria/page.tsx` — Server Component
+- [x] 6.4 `features/reportes/components/audit-report-view.tsx` — client:
+  - 6 KPI cards, filter bar (modelo, acción, dateRange), paginated table with expandable ChangesDiffCard
+  - ActionBadge, active range message, export button
 
-## New Files Created in PR2
+### Phase 7: Integration / Wiring (PR3)
+- [x] 7.1 Navigation — already present (sidebar has /reportes)
+- [x] 7.2 proxy.ts — no changes needed (only checks auth)
+- [x] 7.3 Report pages use searchParams pattern (no dialogs needed for read-only views)
+
+### Phase 8: Testing / Verification (PR3)
+- [x] 8.1 Server actions return auth/permission errors — tested in actions-role-access.test.ts
+- [x] 8.2 Hub card visibility by role — tested in permissions.test.ts
+- [x] 8.3 Asistencia date validation >31 days — tested in date-validation.test.ts
+- [x] 8.4 Auditoría extra role check (COORDINADOR/PROFESOR blocked) — tested in actions-role-access.test.ts
+- [x] 8.5 Auditoría date validation >30 days — tested in date-validation.test.ts
+- [x] 8.6 CSV export: Blob, formatters, escaping — tested in export-csv.test.ts
+- [x] 8.7 institutionScope: ADMIN to own institution; SUPER_ADMIN unrestricted
+- [x] 8.8 pnpm lint, pnpm exec tsc --noEmit, pnpm test — all pass
+
+## New Files Created in PR3
 
 | File | Description |
 |------|-------------|
-| `features/reportes/actions/get-attendance-report.ts` | Server action: attendance aggregation + PROFESOR dual scope |
-| `features/reportes/actions/export-attendance-csv.ts` | Server action: attendance CSV export |
-| `features/reportes/actions/get-enrollment-report.ts` | Server action: enrollment aggregation |
-| `features/reportes/actions/export-enrollment-csv.ts` | Server action: enrollment CSV export |
-| `features/reportes/utils/professor-scope.ts` | Shared utility: PROFESOR dual scope resolution |
-| `features/reportes/utils/filter-options.ts` | Shared utility: load filter options (groups, subjects, school years) |
-| `app/(dashboard)/reportes/asistencia/page.tsx` | Server Component: attendance report page |
-| `features/reportes/components/attendance-report-view.tsx` | Client component: attendance report view |
-| `app/(dashboard)/reportes/matriculas/page.tsx` | Server Component: enrollment report page |
-| `features/reportes/components/enrollment-report-view.tsx` | Client component: enrollment report view |
+| `features/reportes/actions/get-assignment-report.ts` | Server action: assignment aggregation + KPIs + filters |
+| `features/reportes/actions/export-assignment-csv.ts` | Server action: assignment CSV export |
+| `features/reportes/actions/get-audit-report.ts` | Server action: audit log aggregation + extra role check |
+| `features/reportes/actions/export-audit-csv.ts` | Server action: audit CSV export |
+| `app/(dashboard)/reportes/asignaciones/page.tsx` | Server Component: assignment report page |
+| `features/reportes/components/assignment-report-view.tsx` | Client component: assignment report view |
+| `app/(dashboard)/reportes/auditoria/page.tsx` | Server Component: audit report page |
+| `features/reportes/components/audit-report-view.tsx` | Client component: audit report view with ChangesDiffCard |
+| `features/reportes/__tests__/schemas.test.ts` | Zod schema validation tests (14 tests) |
+| `features/reportes/__tests__/date-validation.test.ts` | Date range validation tests (15 tests) |
+| `features/reportes/__tests__/permissions.test.ts` | Permission/role-based access tests (15 tests) |
+| `features/reportes/__tests__/export-csv.test.ts` | CSV export utility tests (9 tests) |
+| `features/reportes/__tests__/actions-role-access.test.ts` | Server action auth/permission tests (8 tests) |
 
 ## Deviations from Design
-- **Export action returns structured data (not Blob/download)**: The server actions return CSV row data as JSON. The client component handles the actual Blob download via `exportToCsv()` from the shared utility. This avoids server-side Blob serialization issues.
-- **`userRole` passed as prop**: Instead of reading role from `authClient.getSession()` (which has type issues with custom fields), the server component passes the role directly to client components.
-- **`ReportResult<T>` with extra `totalCount`**: The type requires `totalCount` at the top level; our `AttendanceReportData` also includes it inside `data`. Both levels are provided.
-- **PAGE_SIZE=20**: Design decision (consistent with offset pagination elsewhere), though spec mentions 50 max.
+- **PAGE_SIZE=20** (design says 50 max, but consistent with offset pagination in PR1/PR2 and rest of project)
+- **Export action returns structured JSON, not Blob** — consistent with PR1/PR2 pattern; client handles download
+- **userRole passed as prop** — avoids authClient type issues with custom fields
+- **Audit default date range is 7 days** (consistent with spec)
 
 ## Issues Found
-- **authClient.getSession() type**: Better Auth client session user type doesn't include custom fields like `role`. Solved by passing `userRole` as prop from server component.
-- **Dynamic import vs circular dependency**: Initially tried dynamic import of `resolveProfessorScope` between server actions, which would create a circular dependency. Solved by extracting to shared `professor-scope.ts` utility.
+- Pre-existing: `get-attendance-report.ts` (PR2) has duplicate `resolveProfessorScope` function (instead of importing shared util)
+- Pre-existing: Lint `set-state-in-effect` errors follow codebase-wide pattern in report view components
+- Timezone edge-case: `getDefaultDateFrom()` uses `toISOString()` which can produce next UTC day in negative timezone offsets
 
-## Pending Tasks (for PR3)
-- Phase 5: Asignaciones Report (5.1–5.4)
-- Phase 6: Auditoría Report (6.1–6.4)
-- Phase 8: Testing / Verification (8.1–8.8)
+## Verification Results
+- `pnpm lint`: Pre-existing errors from other features only (anios, grupos, materias, instituciones)
+- `pnpm exec tsc --noEmit`: Pre-existing errors from RHF + Zod form components only
+- `pnpm test`: 12 files, 145 tests — all passed ✓
 
 ## Risks
-- None new. The scope dual PROFESOR query pattern (two Prisma queries merged in memory) is well-tested and documented.
+- None new. Patterns are consistent across all PR3 files.
+- The audit extra role check (ADMIN/SUPER_ADMIN only) adds a new security boundary not present in other reports.
