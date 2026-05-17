@@ -44,6 +44,10 @@ interface AttendanceReportViewProps {
     pageSize: number;
   };
   userRole: Role;
+  initialFilterOptions: {
+    groups: FilterOption[];
+    subjects: FilterOption[];
+  };
 }
 
 // ─── Component ──────────────────────────────────────────────────
@@ -61,6 +65,7 @@ interface AttendanceReportViewProps {
 export default function AttendanceReportView({
   filters: initialFilters,
   userRole,
+  initialFilterOptions,
 }: AttendanceReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -69,8 +74,8 @@ export default function AttendanceReportView({
   const [data, setData] = useState<AttendanceReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [groupOptions, setGroupOptions] = useState<FilterOption[]>([]);
-  const [subjectOptions, setSubjectOptions] = useState<FilterOption[]>([]);
+  const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
+  const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -96,24 +101,6 @@ export default function AttendanceReportView({
     setData(result.data);
     setLoading(false);
   }
-
-  async function loadFilterOptions() {
-    try {
-      const { getFilterOptions } = await import(
-        "@/features/reportes/utils/filter-options"
-      );
-      const options = await getFilterOptions();
-      setGroupOptions(options.groups);
-      setSubjectOptions(options.subjects);
-    } catch {
-      // Si falla, los filtros simplemente no tienen opciones precargadas
-    }
-  }
-
-  // ─── Cargar datos iniciales ───────────────────────────
-  useEffect(() => {
-    loadFilterOptions();
-  }, []);
 
   // ─── Cargar datos del reporte ─────────────────────────
   useEffect(() => {

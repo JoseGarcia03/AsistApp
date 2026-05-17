@@ -39,6 +39,10 @@ interface AssignmentReportViewProps {
     pageSize: number;
   };
   userRole: Role;
+  initialFilterOptions: {
+    groups: FilterOption[];
+    subjects: FilterOption[];
+  };
 }
 
 // ─── Component ──────────────────────────────────────────────────
@@ -55,6 +59,7 @@ interface AssignmentReportViewProps {
 export default function AssignmentReportView({
   filters: initialFilters,
   userRole,
+  initialFilterOptions,
 }: AssignmentReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -63,8 +68,8 @@ export default function AssignmentReportView({
   const [data, setData] = useState<AssignmentReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [groupOptions, setGroupOptions] = useState<FilterOption[]>([]);
-  const [subjectOptions, setSubjectOptions] = useState<FilterOption[]>([]);
+  const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
+  const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -89,24 +94,6 @@ export default function AssignmentReportView({
     setData(result.data);
     setLoading(false);
   }
-
-  async function loadFilterOptions() {
-    try {
-      const { getFilterOptions } = await import(
-        "@/features/reportes/utils/filter-options"
-      );
-      const options = await getFilterOptions();
-      setGroupOptions(options.groups);
-      setSubjectOptions(options.subjects);
-    } catch {
-      // Si falla, los filtros no tienen opciones precargadas
-    }
-  }
-
-  // ─── Cargar datos iniciales ───────────────────────────
-  useEffect(() => {
-    loadFilterOptions();
-  }, []);
 
   // ─── Cargar datos del reporte ─────────────────────────
   useEffect(() => {

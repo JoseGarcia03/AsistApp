@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth/server";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import EnrollmentReportView from "@/features/reportes/components/enrollment-report-view";
+import { getFilterOptions } from "@/features/reportes/utils/filter-options";
 import Skeleton from "@/components/ui/skeleton";
 import PageHeader from "@/components/layout/page-header";
 
@@ -42,6 +43,9 @@ export default async function EnrollmentReportPage({ searchParams }: Props) {
     pageSize: 20,
   };
 
+  // Cargar opciones de filtros en servidor (server-only)
+  const filterOptions = await getFilterOptions();
+
   return (
     <div className="flex h-full flex-col gap-6">
       <PageHeader
@@ -51,7 +55,14 @@ export default async function EnrollmentReportPage({ searchParams }: Props) {
 
       <div className="flex-1 min-h-0">
         <Suspense fallback={<EnrollmentSkeleton />}>
-          <EnrollmentReportView filters={filters} userRole={role} />
+          <EnrollmentReportView
+            filters={filters}
+            userRole={role}
+            initialFilterOptions={{
+              groups: filterOptions.groups,
+              schoolYears: filterOptions.schoolYears,
+            }}
+          />
         </Suspense>
       </div>
     </div>

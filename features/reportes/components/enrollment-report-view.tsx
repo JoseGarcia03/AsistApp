@@ -42,6 +42,10 @@ interface EnrollmentReportViewProps {
     pageSize: number;
   };
   userRole: Role;
+  initialFilterOptions: {
+    groups: FilterOption[];
+    schoolYears: FilterOption[];
+  };
 }
 
 // ─── Component ──────────────────────────────────────────────────
@@ -59,6 +63,7 @@ interface EnrollmentReportViewProps {
 export default function EnrollmentReportView({
   filters: initialFilters,
   userRole,
+  initialFilterOptions,
 }: EnrollmentReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -67,8 +72,8 @@ export default function EnrollmentReportView({
   const [data, setData] = useState<EnrollmentReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [groupOptions, setGroupOptions] = useState<FilterOption[]>([]);
-  const [schoolYearOptions, setSchoolYearOptions] = useState<FilterOption[]>([]);
+  const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
+  const [schoolYearOptions] = useState<FilterOption[]>(initialFilterOptions.schoolYears);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -92,24 +97,6 @@ export default function EnrollmentReportView({
     setData(result.data);
     setLoading(false);
   }
-
-  async function loadFilterOptions() {
-    try {
-      const { getFilterOptions } = await import(
-        "@/features/reportes/utils/filter-options"
-      );
-      const options = await getFilterOptions();
-      setGroupOptions(options.groups);
-      setSchoolYearOptions(options.schoolYears);
-    } catch {
-      // Si falla, los filtros simplemente no tienen opciones precargadas
-    }
-  }
-
-  // ─── Cargar datos iniciales ───────────────────────────
-  useEffect(() => {
-    loadFilterOptions();
-  }, []);
 
   // ─── Cargar datos del reporte ─────────────────────────
   useEffect(() => {
