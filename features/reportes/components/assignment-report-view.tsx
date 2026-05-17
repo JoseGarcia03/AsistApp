@@ -257,10 +257,11 @@ export default function AssignmentReportView({
           <span className="text-xs font-medium text-text-secondary">
             Suplencias
           </span>
-          <label className="notion-input h-9 px-3 flex items-center gap-2 cursor-pointer select-none text-sm">
+          <label className={`notion-input h-9 px-3 flex items-center gap-2 select-none text-sm ${loading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
             <input
               type="checkbox"
               checked={includeSubsChecked}
+              disabled={loading}
               onChange={(e) =>
                 handleIncludeSubstitutesChange(e.target.checked)
               }
