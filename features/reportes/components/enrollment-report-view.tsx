@@ -7,6 +7,7 @@ import { UserCheck } from "lucide-react";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
+import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getEnrollmentReportAction } from "@/features/reportes/actions/get-enrollment-report";
 import { exportEnrollmentCsvAction } from "@/features/reportes/actions/export-enrollment-csv";
 import { KpiCardGrid } from "@/features/reportes/components/report-kpi-card";
@@ -38,6 +39,7 @@ interface EnrollmentReportViewProps {
     schoolYearId?: string;
     groupId?: string;
     status?: string;
+    institutionId?: string;
     page: number;
     pageSize: number;
   };
@@ -45,6 +47,7 @@ interface EnrollmentReportViewProps {
   initialFilterOptions: {
     groups: FilterOption[];
     schoolYears: FilterOption[];
+    institutions: FilterOption[];
   };
 }
 
@@ -74,6 +77,7 @@ export default function EnrollmentReportView({
   const [error, setError] = useState<string | null>(null);
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [schoolYearOptions] = useState<FilterOption[]>(initialFilterOptions.schoolYears);
+  const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -84,6 +88,7 @@ export default function EnrollmentReportView({
       schoolYearId: initialFilters.schoolYearId,
       groupId: initialFilters.groupId,
       status: initialFilters.status,
+      institutionId: initialFilters.institutionId,
       page: initialFilters.page,
       pageSize: initialFilters.pageSize,
     });
@@ -106,6 +111,7 @@ export default function EnrollmentReportView({
     initialFilters.schoolYearId,
     initialFilters.groupId,
     initialFilters.status,
+    initialFilters.institutionId,
     initialFilters.page,
   ]);
 
@@ -137,6 +143,7 @@ export default function EnrollmentReportView({
       schoolYearId: initialFilters.schoolYearId,
       groupId: initialFilters.groupId,
       status: initialFilters.status,
+      institutionId: initialFilters.institutionId,
     });
 
     if (!result.success) {
@@ -193,6 +200,8 @@ export default function EnrollmentReportView({
 
   const canExport = can(userRole, "reportes.export");
 
+  useScrollToTableOnPageChange(currentPage);
+
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
       {/* KPIs */}
@@ -201,6 +210,9 @@ export default function EnrollmentReportView({
       {/* Filtros */}
       <ReportFiltersBar
         showDateRange={false}
+        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+        institutionValue={initialFilters.institutionId ?? ""}
+        onInstitutionChange={(v) => updateFilter("institutionId", v)}
         groupOptions={groupOptions}
         groupValue={initialFilters.groupId ?? ""}
         onGroupChange={(v) => updateFilter("groupId", v)}
@@ -253,8 +265,8 @@ export default function EnrollmentReportView({
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full text-sm">
+          <div id="report-table" className="rounded-lg border border-border-default">
+            <table className="notion-table">
               <thead>
                 <tr>
                   <th scope="col" className="text-left">Estudiante</th>

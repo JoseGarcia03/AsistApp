@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
 import { getDefaultDateFrom, getDefaultDateTo } from "@/features/reportes/utils/date-validation";
+import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAttendanceReportAction } from "@/features/reportes/actions/get-attendance-report";
 import { exportAttendanceCsvAction } from "@/features/reportes/actions/export-attendance-csv";
 import { KpiCardGrid } from "@/features/reportes/components/report-kpi-card";
@@ -40,6 +41,7 @@ interface AttendanceReportViewProps {
     groupId?: string;
     subjectId?: string;
     status?: string;
+    institutionId?: string;
     page: number;
     pageSize: number;
   };
@@ -47,6 +49,7 @@ interface AttendanceReportViewProps {
   initialFilterOptions: {
     groups: FilterOption[];
     subjects: FilterOption[];
+    institutions: FilterOption[];
   };
 }
 
@@ -76,6 +79,7 @@ export default function AttendanceReportView({
   const [error, setError] = useState<string | null>(null);
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
+  const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
 
   // ─── Funciones de carga (declaradas antes de useEffect) ──
   async function loadReport() {
@@ -88,6 +92,7 @@ export default function AttendanceReportView({
       groupId: initialFilters.groupId,
       subjectId: initialFilters.subjectId,
       status: initialFilters.status,
+      institutionId: initialFilters.institutionId,
       page: initialFilters.page,
       pageSize: initialFilters.pageSize,
     });
@@ -112,6 +117,7 @@ export default function AttendanceReportView({
     initialFilters.groupId,
     initialFilters.subjectId,
     initialFilters.status,
+    initialFilters.institutionId,
     initialFilters.page,
   ]);
 
@@ -146,6 +152,7 @@ export default function AttendanceReportView({
       groupId: initialFilters.groupId,
       subjectId: initialFilters.subjectId,
       status: initialFilters.status,
+      institutionId: initialFilters.institutionId,
     });
 
     if (!result.success) {
@@ -202,6 +209,8 @@ export default function AttendanceReportView({
 
   const canExport = can(userRole, "reportes.export");
 
+  useScrollToTableOnPageChange(currentPage);
+
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
       {/* KPIs */}
@@ -213,6 +222,9 @@ export default function AttendanceReportView({
         dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
         onDateFromChange={(v) => updateFilter("dateFrom", v)}
         onDateToChange={(v) => updateFilter("dateTo", v)}
+        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+        institutionValue={initialFilters.institutionId ?? ""}
+        onInstitutionChange={(v) => updateFilter("institutionId", v)}
         groupOptions={groupOptions}
         groupValue={initialFilters.groupId ?? ""}
         onGroupChange={(v) => updateFilter("groupId", v)}
@@ -246,8 +258,8 @@ export default function AttendanceReportView({
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full text-sm">
+          <div id="report-table" className="rounded-lg border border-border-default">
+            <table className="notion-table">
               <thead>
                 <tr>
                   <th scope="col" className="text-left">Fecha</th>

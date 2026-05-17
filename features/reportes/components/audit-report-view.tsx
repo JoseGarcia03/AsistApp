@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
 import { getDefaultAuditDateFrom, getDefaultDateTo } from "@/features/reportes/utils/date-validation";
+import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAuditReportAction } from "@/features/reportes/actions/get-audit-report";
 import { exportAuditCsvAction } from "@/features/reportes/actions/export-audit-csv";
 import { KpiCardGrid } from "@/features/reportes/components/report-kpi-card";
@@ -49,10 +50,14 @@ interface AuditReportViewProps {
     action?: string;
     dateFrom?: string;
     dateTo?: string;
+    institutionId?: string;
     page: number;
     pageSize: number;
   };
   userRole: Role;
+  initialFilterOptions: {
+    institutions: FilterOption[];
+  };
 }
 
 // ─── Component ──────────────────────────────────────────────────
@@ -70,6 +75,7 @@ interface AuditReportViewProps {
 export default function AuditReportView({
   filters: initialFilters,
   userRole,
+  initialFilterOptions,
 }: AuditReportViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -79,6 +85,7 @@ export default function AuditReportView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -91,6 +98,7 @@ export default function AuditReportView({
       action: initialFilters.action,
       dateFrom: initialFilters.dateFrom,
       dateTo: initialFilters.dateTo,
+      institutionId: initialFilters.institutionId,
       page: initialFilters.page,
       pageSize: initialFilters.pageSize,
     });
@@ -115,6 +123,7 @@ export default function AuditReportView({
     initialFilters.action,
     initialFilters.dateFrom,
     initialFilters.dateTo,
+    initialFilters.institutionId,
     initialFilters.page,
   ]);
 
@@ -161,6 +170,7 @@ export default function AuditReportView({
       action: initialFilters.action,
       dateFrom: initialFilters.dateFrom,
       dateTo: initialFilters.dateTo,
+      institutionId: initialFilters.institutionId,
     });
 
     if (!result.success) {
@@ -217,6 +227,8 @@ export default function AuditReportView({
 
   const canExport = can(userRole, "reportes.export");
 
+  useScrollToTableOnPageChange(currentPage);
+
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
       {/* KPIs */}
@@ -228,6 +240,9 @@ export default function AuditReportView({
         dateTo={initialFilters.dateTo ?? getDefaultDateTo()}
         onDateFromChange={(v) => updateFilter("dateFrom", v)}
         onDateToChange={(v) => updateFilter("dateTo", v)}
+        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+        institutionValue={initialFilters.institutionId ?? ""}
+        onInstitutionChange={(v) => updateFilter("institutionId", v)}
         statusOptions={ACTION_OPTIONS}
         statusValue={initialFilters.action ?? "all"}
         onStatusChange={(v) => updateFilter("action", v)}
@@ -291,8 +306,8 @@ export default function AuditReportView({
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full text-sm">
+          <div id="report-table" className="rounded-lg border border-border-default">
+            <table className="notion-table">
               <thead>
                 <tr>
                   <th scope="col" className="w-8" />
@@ -306,64 +321,59 @@ export default function AuditReportView({
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <tr key={idx} className="group">
-                    <td className="text-center">
-                      {row.changes && row.changes !== "null" &&
-                       row.changes !== "undefined" ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleRow(idx)}
-                          className="text-text-secondary hover:text-text-default"
-                          aria-label={
-                            expandedRows.has(idx)
-                              ? "Colapsar cambios"
-                              : "Expandir cambios"
-                          }
-                        >
-                          {expandedRows.has(idx) ? (
-                            <ChevronDown size={14} />
-                          ) : (
-                            <ChevronRight size={14} />
-                          )}
-                        </button>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap text-text-secondary">
-                      {formatDateTime(row.date)}
-                    </td>
-                    <td className="font-medium">{row.userName ?? "Sistema"}</td>
-                    <td>{row.model}</td>
-                    <td>
-                      <ActionBadge action={row.action} />
-                    </td>
-                    <td className="font-mono text-xs text-text-secondary">
-                      {shortId(row.recordId)}
-                    </td>
-                    <td className="text-text-secondary">
-                      {row.institutionName ?? "—"}
-                    </td>
-                  </tr>
+                  <>
+                    <tr key={`row-${idx}`} className="group">
+                      <td className="text-center">
+                        {row.changes && row.changes !== "null" &&
+                         row.changes !== "undefined" ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleRow(idx)}
+                            className="text-text-secondary hover:text-text-default"
+                            aria-label={
+                              expandedRows.has(idx)
+                                ? "Colapsar cambios"
+                                : "Expandir cambios"
+                            }
+                          >
+                            {expandedRows.has(idx) ? (
+                              <ChevronDown size={14} />
+                            ) : (
+                              <ChevronRight size={14} />
+                            )}
+                          </button>
+                        ) : null}
+                      </td>
+                      <td className="whitespace-nowrap text-text-secondary">
+                        {formatDateTime(row.date)}
+                      </td>
+                      <td className="font-medium">{row.userName ?? "Sistema"}</td>
+                      <td>{row.model}</td>
+                      <td>
+                        <ActionBadge action={row.action} />
+                      </td>
+                      <td className="font-mono text-xs text-text-secondary">
+                        {shortId(row.recordId)}
+                      </td>
+                      <td className="text-text-secondary">
+                        {row.institutionName ?? "—"}
+                      </td>
+                    </tr>
+                    {expandedRows.has(idx) && row.changes && (
+                      <tr key={`diff-${idx}`}>
+                        <td colSpan={7} className="bg-bg-subtle p-0">
+                          <ChangesDiffCard
+                            changes={row.changes}
+                            onClose={() => toggleRow(idx)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))}
               </tbody>
             </table>
           </div>
-
-          {/* Diff expandido */}
-          {expandedRows.size > 0 && (
-            <div className="flex flex-col gap-2">
-              {rows.map(
-                (row, idx) =>
-                  expandedRows.has(idx) &&
-                  row.changes && (
-                    <ChangesDiffCard
-                      key={idx}
-                      changes={row.changes}
-                      onClose={() => toggleRow(idx)}
-                    />
-                  ),
-              )}
-            </div>
-          )}
 
           {/* Paginación */}
           <Pagination
@@ -419,7 +429,7 @@ function ChangesDiffCard({
   }
 
   return (
-    <div className="rounded-lg border border-border-default bg-bg-subtle p-4">
+    <div className="p-4">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-semibold text-text-default">
           Cambios detectados

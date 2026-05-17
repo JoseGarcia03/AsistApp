@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth/server";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import AttendanceReportView from "@/features/reportes/components/attendance-report-view";
+import ReportBreadcrumb from "@/features/reportes/components/report-breadcrumb";
 import { getFilterOptions } from "@/features/reportes/utils/filter-options";
 import Skeleton from "@/components/ui/skeleton";
 import PageHeader from "@/components/layout/page-header";
@@ -41,6 +42,7 @@ export default async function AttendanceReportPage({ searchParams }: Props) {
     groupId: (sp.groupId as string) ?? undefined,
     subjectId: (sp.subjectId as string) ?? undefined,
     status: (sp.status as string) ?? undefined,
+    institutionId: (sp.institutionId as string) ?? undefined,
     page: sp.page ? Number(sp.page) : 1,
     pageSize: 20,
   };
@@ -50,6 +52,7 @@ export default async function AttendanceReportPage({ searchParams }: Props) {
 
   return (
     <div className="flex h-full flex-col gap-6">
+      <ReportBreadcrumb currentLabel="Asistencia" />
       <PageHeader
         title="Reporte de Asistencia"
         description="Consulta detallada de asistencia por grupo, materia y rango de fechas."
@@ -63,6 +66,7 @@ export default async function AttendanceReportPage({ searchParams }: Props) {
             initialFilterOptions={{
               groups: filterOptions.groups,
               subjects: filterOptions.subjects,
+              institutions: filterOptions.institutions,
             }}
           />
         </Suspense>

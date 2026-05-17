@@ -31,6 +31,11 @@ interface ReportFiltersBarProps {
   statusValue?: string;
   onStatusChange?: (value: string) => void;
 
+  // Institution filter (SUPER_ADMIN)
+  institutionOptions?: FilterOption[];
+  institutionValue?: string;
+  onInstitutionChange?: (value: string) => void;
+
   // Export button (gated by permission)
   exportButton?: ReactNode;
 
@@ -59,11 +64,29 @@ export default function ReportFiltersBar({
   statusOptions,
   statusValue,
   onStatusChange,
+  institutionOptions,
+  institutionValue,
+  onInstitutionChange,
   exportButton,
   showDateRange = true,
 }: ReportFiltersBarProps) {
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {institutionOptions && onInstitutionChange && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-text-secondary">
+            Institución
+          </label>
+          <FilterSelect
+            value={institutionValue ?? ""}
+            onChange={onInstitutionChange}
+            options={institutionOptions}
+            placeholder="Todas las instituciones"
+            ariaLabel="Filtrar por institución"
+          />
+        </div>
+      )}
+
       {groupOptions && onGroupChange && (
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-text-secondary">
@@ -149,7 +172,11 @@ export default function ReportFiltersBar({
 
       {children}
 
-      {exportButton && <div className="ml-auto">{exportButton}</div>}
+      {exportButton && (
+        <div className="flex items-end justify-start sm:justify-end">
+          {exportButton}
+        </div>
+      )}
     </div>
   );
 }

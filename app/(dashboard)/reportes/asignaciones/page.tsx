@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth/server";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import AssignmentReportView from "@/features/reportes/components/assignment-report-view";
+import ReportBreadcrumb from "@/features/reportes/components/report-breadcrumb";
 import { getFilterOptions } from "@/features/reportes/utils/filter-options";
 import Skeleton from "@/components/ui/skeleton";
 import PageHeader from "@/components/layout/page-header";
@@ -40,6 +41,7 @@ export default async function AssignmentReportPage({ searchParams }: Props) {
     subjectId: (sp.subjectId as string) ?? undefined,
     status: (sp.status as string) ?? undefined,
     includeSubstitutes: (sp.includeSubstitutes as string) ?? "true",
+    institutionId: (sp.institutionId as string) ?? undefined,
     page: sp.page ? Number(sp.page) : 1,
     pageSize: 20,
   };
@@ -49,6 +51,7 @@ export default async function AssignmentReportPage({ searchParams }: Props) {
 
   return (
     <div className="flex h-full flex-col gap-6">
+      <ReportBreadcrumb currentLabel="Asignaciones" />
       <PageHeader
         title="Reporte de Asignaciones"
         description="Consulta asignaciones docentes, suplencias vigentes y grupos cubiertos."
@@ -62,6 +65,7 @@ export default async function AssignmentReportPage({ searchParams }: Props) {
             initialFilterOptions={{
               groups: filterOptions.groups,
               subjects: filterOptions.subjects,
+              institutions: filterOptions.institutions,
             }}
           />
         </Suspense>

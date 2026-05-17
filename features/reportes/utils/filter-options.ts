@@ -13,16 +13,18 @@ export interface FilterOptionsResult {
   groups: FilterOption[];
   subjects: FilterOption[];
   schoolYears: FilterOption[];
+  institutions: FilterOption[];
 }
 
 /**
  * Carga las opciones de filtro disponibles para el usuario actual.
  * Respeta scope de institución.
+ * Para SUPER_ADMIN incluye todas las instituciones activas.
  */
 export async function getFilterOptions(): Promise<FilterOptionsResult> {
   const actor = await getActor();
   if (!actor) {
-    return { groups: [], subjects: [], schoolYears: [] };
+    return { groups: [], subjects: [], schoolYears: [], institutions: [] };
   }
 
   const scope = institutionScope(actor);
@@ -58,9 +60,20 @@ export async function getFilterOptions(): Promise<FilterOptionsResult> {
     }),
   ]);
 
+  let institutions: FilterOption[] = [];
+  if (actor.role === "SUPER_ADMIN") {
+    const insts = await prisma.institution.findMany({
+      where: { deletedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    });
+    institutions = insts.map((i) => ({ value: i.id, label: i.name }));
+  }
+
   return {
     groups: groups.map((g) => ({ value: g.id, label: g.name })),
     subjects: subjects.map((s) => ({ value: s.id, label: s.name })),
     schoolYears: schoolYears.map((y) => ({ value: y.id, label: y.name })),
+    institutions,
   };
 }

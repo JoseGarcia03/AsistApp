@@ -9,6 +9,8 @@ import { auth } from "@/lib/auth/server";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import AuditReportView from "@/features/reportes/components/audit-report-view";
+import ReportBreadcrumb from "@/features/reportes/components/report-breadcrumb";
+import { getFilterOptions } from "@/features/reportes/utils/filter-options";
 import Skeleton from "@/components/ui/skeleton";
 import PageHeader from "@/components/layout/page-header";
 
@@ -46,12 +48,17 @@ export default async function AuditReportPage({ searchParams }: Props) {
     action: (sp.action as string) ?? undefined,
     dateFrom: (sp.dateFrom as string) ?? undefined,
     dateTo: (sp.dateTo as string) ?? undefined,
+    institutionId: (sp.institutionId as string) ?? undefined,
     page: sp.page ? Number(sp.page) : 1,
     pageSize: 20,
   };
 
+  // Cargar opciones de filtros en servidor (server-only)
+  const filterOptions = await getFilterOptions();
+
   return (
     <div className="flex h-full flex-col gap-6">
+      <ReportBreadcrumb currentLabel="Auditoría" />
       <PageHeader
         title="Reporte de Auditoría"
         description="Registro de cambios realizados en el sistema. Solo visible para administradores."
@@ -59,7 +66,13 @@ export default async function AuditReportPage({ searchParams }: Props) {
 
       <div className="flex-1 min-h-0">
         <Suspense fallback={<AuditSkeleton />}>
-          <AuditReportView filters={filters} userRole={role} />
+          <AuditReportView
+            filters={filters}
+            userRole={role}
+            initialFilterOptions={{
+              institutions: filterOptions.institutions,
+            }}
+          />
         </Suspense>
       </div>
     </div>

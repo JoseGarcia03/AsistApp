@@ -7,6 +7,7 @@ import { GraduationCap } from "lucide-react";
 import { can } from "@/lib/permissions";
 import type { Role } from "@prisma/client";
 import { exportToCsv } from "@/features/reportes/utils/export-csv";
+import { useScrollToTableOnPageChange } from "@/features/reportes/utils/use-scroll-to-table";
 import { getAssignmentReportAction } from "@/features/reportes/actions/get-assignment-report";
 import { exportAssignmentCsvAction } from "@/features/reportes/actions/export-assignment-csv";
 import { KpiCardGrid } from "@/features/reportes/components/report-kpi-card";
@@ -35,6 +36,7 @@ interface AssignmentReportViewProps {
     subjectId?: string;
     status?: string;
     includeSubstitutes: string;
+    institutionId?: string;
     page: number;
     pageSize: number;
   };
@@ -42,6 +44,7 @@ interface AssignmentReportViewProps {
   initialFilterOptions: {
     groups: FilterOption[];
     subjects: FilterOption[];
+    institutions: FilterOption[];
   };
 }
 
@@ -70,6 +73,7 @@ export default function AssignmentReportView({
   const [error, setError] = useState<string | null>(null);
   const [groupOptions] = useState<FilterOption[]>(initialFilterOptions.groups);
   const [subjectOptions] = useState<FilterOption[]>(initialFilterOptions.subjects);
+  const [institutionOptions] = useState<FilterOption[]>(initialFilterOptions.institutions);
 
   // ─── Funciones de carga ────────────────────────────────
   async function loadReport() {
@@ -81,6 +85,7 @@ export default function AssignmentReportView({
       subjectId: initialFilters.subjectId,
       status: initialFilters.status,
       includeSubstitutes: initialFilters.includeSubstitutes,
+      institutionId: initialFilters.institutionId,
       page: initialFilters.page,
       pageSize: initialFilters.pageSize,
     });
@@ -104,6 +109,7 @@ export default function AssignmentReportView({
     initialFilters.subjectId,
     initialFilters.status,
     initialFilters.includeSubstitutes,
+    initialFilters.institutionId,
     initialFilters.page,
   ]);
 
@@ -151,6 +157,7 @@ export default function AssignmentReportView({
       subjectId: initialFilters.subjectId,
       status: initialFilters.status,
       includeSubstitutes: initialFilters.includeSubstitutes,
+      institutionId: initialFilters.institutionId,
     });
 
     if (!result.success) {
@@ -208,6 +215,8 @@ export default function AssignmentReportView({
   const canExport = can(userRole, "reportes.export");
   const includeSubsChecked = initialFilters.includeSubstitutes !== "false";
 
+  useScrollToTableOnPageChange(currentPage);
+
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-0">
       {/* KPIs */}
@@ -216,6 +225,9 @@ export default function AssignmentReportView({
       {/* Filtros */}
       <ReportFiltersBar
         showDateRange={false}
+        institutionOptions={institutionOptions.length > 0 ? institutionOptions : undefined}
+        institutionValue={initialFilters.institutionId ?? ""}
+        onInstitutionChange={(v) => updateFilter("institutionId", v)}
         groupOptions={groupOptions}
         groupValue={initialFilters.groupId ?? ""}
         onGroupChange={(v) => updateFilter("groupId", v)}
@@ -266,8 +278,8 @@ export default function AssignmentReportView({
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table min-w-full text-sm">
+          <div id="report-table" className="rounded-lg border border-border-default">
+            <table className="notion-table">
               <thead>
                 <tr>
                   <th scope="col" className="text-left">Docente</th>
