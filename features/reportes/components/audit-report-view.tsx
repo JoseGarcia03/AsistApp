@@ -307,16 +307,16 @@ export default function AuditReportView({
       ) : (
         <>
           <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table">
+            <table className="notion-table min-w-full">
               <thead>
                 <tr>
                   <th scope="col" className="w-8" />
-                  <th scope="col" className="text-left">Fecha</th>
-                  <th scope="col" className="text-left">Usuario</th>
-                  <th scope="col" className="text-left">Modelo</th>
-                  <th scope="col" className="text-left">Acción</th>
-                  <th scope="col" className="text-left">ID Registro</th>
-                  <th scope="col" className="text-left">Institución</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Fecha</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Usuario</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Modelo</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Acción</th>
+                  <th scope="col" className="text-left whitespace-nowrap">ID Registro</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Institución</th>
                 </tr>
               </thead>
               <tbody>
@@ -347,15 +347,15 @@ export default function AuditReportView({
                       <td className="whitespace-nowrap text-text-secondary">
                         {formatDateTime(row.date)}
                       </td>
-                      <td className="font-medium">{row.userName ?? "Sistema"}</td>
-                      <td>{row.model}</td>
-                      <td>
+                      <td className="font-medium whitespace-nowrap">{row.userName ?? "Sistema"}</td>
+                      <td className="whitespace-nowrap">{row.model}</td>
+                      <td className="whitespace-nowrap">
                         <ActionBadge action={row.action} />
                       </td>
-                      <td className="font-mono text-xs text-text-secondary">
+                      <td className="font-mono text-xs text-text-secondary whitespace-nowrap">
                         {shortId(row.recordId)}
                       </td>
-                      <td className="text-text-secondary">
+                      <td className="text-text-secondary whitespace-nowrap">
                         {row.institutionName ?? "—"}
                       </td>
                     </tr>

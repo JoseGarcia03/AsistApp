@@ -266,26 +266,26 @@ export default function EnrollmentReportView({
       ) : (
         <>
           <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table">
+            <table className="notion-table min-w-full">
               <thead>
                 <tr>
-                  <th scope="col" className="text-left">Estudiante</th>
-                  <th scope="col" className="text-left">Documento</th>
-                  <th scope="col" className="text-left">Grupo</th>
-                  <th scope="col" className="text-left">Año Escolar</th>
-                  <th scope="col" className="text-left">Estado</th>
-                  <th scope="col" className="text-left">Fecha Matrícula</th>
-                  <th scope="col" className="text-left">Última Actualización</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Estudiante</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Documento</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Año Escolar</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Estado</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Fecha Matrícula</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Última Actualización</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="font-medium">{row.studentName}</td>
-                    <td className="text-text-secondary">{row.document}</td>
-                    <td>{row.groupName}</td>
-                    <td>{row.schoolYearName}</td>
-                    <td>
+                    <td className="font-medium whitespace-nowrap">{row.studentName}</td>
+                    <td className="text-text-secondary whitespace-nowrap">{row.document}</td>
+                    <td className="whitespace-nowrap">{row.groupName}</td>
+                    <td className="whitespace-nowrap">{row.schoolYearName}</td>
+                    <td className="whitespace-nowrap">
                       <EnrollmentStatusBadge status={row.status as string} />
                     </td>
                     <td className="whitespace-nowrap text-text-secondary">

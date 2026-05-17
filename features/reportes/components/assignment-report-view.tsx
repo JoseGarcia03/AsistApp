@@ -279,25 +279,25 @@ export default function AssignmentReportView({
       ) : (
         <>
           <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="notion-table">
+            <table className="notion-table min-w-full">
               <thead>
                 <tr>
-                  <th scope="col" className="text-left">Docente</th>
-                  <th scope="col" className="text-left">Grupo</th>
-                  <th scope="col" className="text-left">Materia</th>
-                  <th scope="col" className="text-left">Tipo</th>
-                  <th scope="col" className="text-left">Inicio Suplencia</th>
-                  <th scope="col" className="text-left">Fin Suplencia</th>
-                  <th scope="col" className="text-left">Estado</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Docente</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Grupo</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Materia</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Tipo</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Inicio Suplencia</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Fin Suplencia</th>
+                  <th scope="col" className="text-left whitespace-nowrap">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="font-medium">{row.teacherName}</td>
-                    <td>{row.groupName}</td>
-                    <td>{row.subjectName}</td>
-                    <td>
+                    <td className="font-medium whitespace-nowrap">{row.teacherName}</td>
+                    <td className="whitespace-nowrap">{row.groupName}</td>
+                    <td className="whitespace-nowrap">{row.subjectName}</td>
+                    <td className="whitespace-nowrap">
                       <TypeBadge type={row.type} />
                     </td>
                     <td className="whitespace-nowrap text-text-secondary">
@@ -306,7 +306,7 @@ export default function AssignmentReportView({
                     <td className="whitespace-nowrap text-text-secondary">
                       {row.substituteTo ? formatDate(row.substituteTo) : "—"}
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <StatusBadge status={row.status} />
                     </td>
                   </tr>
