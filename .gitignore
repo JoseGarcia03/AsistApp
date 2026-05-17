@@ -44,3 +44,6 @@ next-env.d.ts
 
 # skill registry (auto-generated, per-project)
 /.atl/
+
+# local agent config
+.claude/

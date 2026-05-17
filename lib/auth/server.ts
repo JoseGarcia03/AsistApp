@@ -77,7 +77,7 @@ export const auth = betterAuth({
       session_token: {
         attributes: {
           httpOnly: true, // JS del navegador no puede leerla
-          secure: true, // Solo se envía por HTTPS
+          secure: process.env.NODE_ENV === "production", // Solo HTTPS en prod
           sameSite: "lax", // Protege contra CSRF
           maxAge: 60 * 60 * 8, // 8 horas
         },
