@@ -261,6 +261,7 @@ export default async function GrupoMatriculasPage({
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="matrícula"
         />
       </div>
 

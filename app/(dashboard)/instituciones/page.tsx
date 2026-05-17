@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/server";
 import { can } from "@/lib/permissions";
+import { getActor } from "@/lib/helpers/require-session";
 import { prisma } from "@/lib/db/prisma";
 import { Prisma, type Role } from "@prisma/client";
 import PageHeader from "@/components/layout/page-header";
@@ -29,15 +28,15 @@ interface InstitucionesPageProps {
 export default async function InstitucionesPage({
   searchParams,
 }: InstitucionesPageProps) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const actor = await getActor();
 
   // 1. Validación de autenticación
-  if (!session?.user) {
+  if (!actor) {
     redirect("/login");
   }
 
   // 2. Validación de permiso (solo SUPER_ADMIN)
-  const userRole = session.user.role as Role;
+  const userRole = actor.role;
   if (!can(userRole, "instituciones.view")) {
     redirect("/");
   }
@@ -120,6 +119,8 @@ export default async function InstitucionesPage({
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="institución"
+          itemNamePlural="instituciones"
         />
       </div>
 

@@ -3,7 +3,6 @@
 
 import Link from "next/link";
 import {
-  BarChart3,
   ClipboardCheck,
   GraduationCap,
   UserCheck,
@@ -25,13 +24,6 @@ interface ReportCardDef {
 }
 
 const availableReports: ReportCardDef[] = [
-  {
-    href: "/reportes",
-    title: "Dashboard KPIs",
-    description: "Métricas generales de la institución: matrículas, asistencia, asignaciones y suplencias.",
-    icon: BarChart3,
-    minRole: "PROFESOR",
-  },
   {
     href: "/reportes/asistencia",
     title: "Asistencia",

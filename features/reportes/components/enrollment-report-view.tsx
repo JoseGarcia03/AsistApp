@@ -317,6 +317,7 @@ export default function EnrollmentReportView({
               totalPages={totalPages}
               totalItems={totalCount}
               itemsPerPage={pageSize}
+              itemName="matrícula"
             />
           </>
         )}

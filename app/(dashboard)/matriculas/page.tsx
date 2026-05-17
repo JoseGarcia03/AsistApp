@@ -248,6 +248,7 @@ export default async function MatriculasPage({ searchParams }: MatriculasPagePro
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="matrícula"
         />
       </div>
 

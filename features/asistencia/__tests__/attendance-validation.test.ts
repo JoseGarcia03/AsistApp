@@ -136,11 +136,25 @@ describe("validateEditAccess", () => {
     expect(result.requiresEditReason).toBe(false);
   });
 
-  it("rejects PROFESOR editing past date", () => {
+  it("allows PROFESOR editing within 7-day window with editReason required", () => {
     const yesterday = normalizeDate(new Date("2026-05-15T12:00:00"));
     const result = validateEditAccess("PROFESOR", yesterday, today);
+    expect(result.allowed).toBe(true);
+    expect(result.requiresEditReason).toBe(true);
+  });
+
+  it("rejects PROFESOR editing date older than 7 days", () => {
+    const eightDaysAgo = normalizeDate(new Date("2026-05-08T12:00:00"));
+    const result = validateEditAccess("PROFESOR", eightDaysAgo, today);
     expect(result.allowed).toBe(false);
-    expect(result.error).toContain("hoy");
+    expect(result.error).toContain("últimos 7 días");
+  });
+
+  it("rejects PROFESOR editing future date", () => {
+    const tomorrow = normalizeDate(new Date("2026-05-18T12:00:00"));
+    const result = validateEditAccess("PROFESOR", tomorrow, today);
+    expect(result.allowed).toBe(false);
+    expect(result.error).toContain("futuros");
   });
 
   it("allows ADMIN to edit past date with editReason required", () => {

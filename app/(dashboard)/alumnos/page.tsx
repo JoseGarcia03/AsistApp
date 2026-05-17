@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/server";
 import PageHeader from "@/components/layout/page-header";
 import { ActorLike, can } from "@/lib/permissions";
+import { getActor } from "@/lib/helpers/require-session";
 import { Prisma, Role } from "@prisma/client";
 import { institutionScope, isSuperAdmin } from "@/lib/helpers/scope";
 import { prisma } from "@/lib/db/prisma";
@@ -29,17 +28,11 @@ interface Props {
 }
 
 export default async function AlumnosPage({ searchParams }: Props) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) redirect("/login");
+  const actor = await getActor();
+  if (!actor) redirect("/login");
 
-  const userRole = session.user.role as Role;
+  const userRole = actor.role;
   if (!can(userRole, "alumnos.view")) redirect("/dashboard");
-
-  const actor: ActorLike = {
-    id: session.user.id,
-    role: userRole,
-    institutionId: session.user.institutionId as string | null,
-  };
 
   const userIsSuperAdmin = isSuperAdmin(actor);
   const params = await searchParams;
@@ -142,6 +135,7 @@ export default async function AlumnosPage({ searchParams }: Props) {
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="alumno"
         />
       </div>
 

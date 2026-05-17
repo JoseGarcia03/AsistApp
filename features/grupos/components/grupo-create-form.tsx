@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -42,7 +42,7 @@ export default function GrupoCreateForm({
     reset,
     formState: { errors },
   } = useForm<GrupoCreateInput>({
-    resolver: zodResolver(grupoCreateSchema),
+    resolver: zodResolver(grupoCreateSchema) as Resolver<GrupoCreateInput>,
     defaultValues: DEFAULT_VALUES,
   });
 

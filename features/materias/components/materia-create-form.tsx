@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -40,7 +40,7 @@ export default function MateriaCreateForm({
     reset,
     formState: { errors },
   } = useForm<MateriaCreateInput>({
-    resolver: zodResolver(materiaCreateSchema),
+    resolver: zodResolver(materiaCreateSchema) as Resolver<MateriaCreateInput>,
     defaultValues: DEFAULT_VALUES,
   });
 

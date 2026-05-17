@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -34,7 +34,7 @@ export default function GrupoEditForm({
     reset,
     formState: { errors },
   } = useForm<GrupoUpdateInput>({
-    resolver: zodResolver(grupoUpdateSchema),
+    resolver: zodResolver(grupoUpdateSchema) as Resolver<GrupoUpdateInput>,
     defaultValues: {
       name: grupo.name,
       description: grupo.description ?? "",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -42,7 +42,7 @@ export default function AnioEditForm({
     reset,
     formState: { errors },
   } = useForm<AnioUpdateInput>({
-    resolver: zodResolver(anioUpdateSchema),
+    resolver: zodResolver(anioUpdateSchema) as Resolver<AnioUpdateInput>,
     defaultValues: buildDefaults(),
   });
 

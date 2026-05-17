@@ -123,12 +123,24 @@ export function validateEditAccess(
   const normalizedToday = normalizeDate(today);
 
   if (role === "PROFESOR") {
-    if (!isSameDay(normalizedRecord, normalizedToday)) {
+    const minDate = new Date(normalizedToday);
+    minDate.setDate(minDate.getDate() - 6);
+    if (normalizedRecord.getTime() < normalizeDate(minDate).getTime()) {
       return {
         allowed: false,
         requiresEditReason: false,
-        error: "Solo puedes editar registros del día de hoy",
+        error: "Solo puedes editar registros de los últimos 7 días",
       };
+    }
+    if (normalizedRecord.getTime() > normalizeDate(normalizedToday).getTime()) {
+      return {
+        allowed: false,
+        requiresEditReason: false,
+        error: "No puedes editar registros futuros",
+      };
+    }
+    if (!isSameDay(normalizedRecord, normalizedToday)) {
+      return { allowed: true, requiresEditReason: true };
     }
     return { allowed: true, requiresEditReason: false };
   }

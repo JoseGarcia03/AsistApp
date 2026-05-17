@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { can } from "@/lib/permissions";
 import { getActor } from "@/lib/helpers/require-session";
 import { institutionScope } from "@/lib/helpers/scope";
+import { resolveProfessorScope } from "@/features/reportes/utils/professor-scope";
 import type { SessionPanelItem, SessionPanelResult } from "../types";
 
 export async function getSessionPanelAction(): Promise<SessionPanelResult> {
@@ -23,11 +24,11 @@ export async function getSessionPanelAction(): Promise<SessionPanelResult> {
     todayEnd.setUTCDate(todayEnd.getUTCDate() + 1);
 
     if (actor.role === "PROFESOR") {
-      // PROFESOR: solo sus asignaciones en años activos
+      // PROFESOR: asignaciones directas + grupos donde es director
+      const assignmentIds = await resolveProfessorScope(actor.id, scope);
       const assignments = await prisma.assignment.findMany({
         where: {
-          ...scope,
-          teacherId: actor.id,
+          id: { in: assignmentIds },
           deletedAt: null,
           schoolYear: { active: true },
           active: true,

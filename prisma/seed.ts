@@ -13,6 +13,8 @@ async function main() {
       password: "change_me",
       document: "0000000000",
       role: "SUPER_ADMIN",
+      deletedAt: null,
+      lastLoginAt: null,
     },
   });
 

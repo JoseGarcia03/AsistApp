@@ -138,6 +138,8 @@ export default async function AniosPage({ searchParams }: AniosPageProps) {
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="año escolar"
+          itemNamePlural="años escolares"
         />
       </div>
 

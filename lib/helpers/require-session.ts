@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import type { Role } from "@prisma/client";
 
 import { auth } from "@/lib/auth/server";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * Representa al usuario que dispara una acción del lado del servidor.
@@ -60,9 +61,21 @@ export async function getActor(): Promise<ActorContext | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
 
+  let institutionId = (session.user.institutionId as string | null) ?? null;
+
+  // Fallback: Better Auth additionalFields may not be included in session.
+  // Query Prisma directly to get the real institutionId.
+  if (!institutionId && session.user.id) {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { institutionId: true },
+    });
+    institutionId = dbUser?.institutionId ?? null;
+  }
+
   return {
     id: session.user.id,
     role: session.user.role as Role,
-    institutionId: (session.user.institutionId as string | null) ?? null,
+    institutionId,
   };
 }

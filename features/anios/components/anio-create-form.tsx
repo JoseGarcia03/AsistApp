@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -42,7 +42,7 @@ export default function AnioCreateForm({
     reset,
     formState: { errors },
   } = useForm<AnioCreateInput>({
-    resolver: zodResolver(anioCreateSchema),
+    resolver: zodResolver(anioCreateSchema) as Resolver<AnioCreateInput>,
     defaultValues: DEFAULT_VALUES,
   });
 

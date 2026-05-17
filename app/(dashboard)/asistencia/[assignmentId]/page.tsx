@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { normalizeDate } from "@/features/asistencia/attendance-validation";
+import { resolveProfessorScope } from "@/features/reportes/utils/professor-scope";
 import AsistenciaTakePageClient from "@/features/asistencia/components/asistencia-take-page-client";
 import type { AsistenciaStudent, AttendanceRecord } from "@/features/asistencia/types";
 
@@ -58,11 +59,14 @@ export default async function TakeAttendancePage({
 
   // Permission checks
   const isTeacher = userRole === "PROFESOR";
-  const isTeacherOwner = isTeacher && assignment.teacherId === actor.id;
 
-  // Teachers can only see their own assignments
-  if (isTeacher && !isTeacherOwner) {
-    redirect("/asistencia");
+  // Teachers can only access assignments they are assigned to (directly or as director)
+  if (isTeacher) {
+    const scope = { institutionId: actor.institutionId ?? undefined };
+    const allowedIds = await resolveProfessorScope(actor.id, scope);
+    if (!allowedIds.includes(assignmentId)) {
+      redirect("/asistencia");
+    }
   }
 
   // Date window validation
@@ -137,8 +141,11 @@ export default async function TakeAttendancePage({
 
   if (assignment.schoolYear.active) {
     if (isTeacher) {
-      // Teacher can only edit today
-      editable = date.getTime() === today.getTime();
+      // Teacher can edit any date within the last 7 days (including today)
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+      sevenDaysAgo.setHours(0, 0, 0, 0);
+      editable = date <= today && date >= sevenDaysAgo;
     } else {
       // Admin/coord can edit any date in active school year
       editable = true;

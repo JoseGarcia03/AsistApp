@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import {
@@ -30,7 +30,7 @@ export default function MateriaEditForm({
     reset,
     formState: { errors },
   } = useForm<MateriaUpdateInput>({
-    resolver: zodResolver(materiaUpdateSchema),
+    resolver: zodResolver(materiaUpdateSchema) as Resolver<MateriaUpdateInput>,
     defaultValues: {
       name: materia.name,
       code: materia.code ?? "",

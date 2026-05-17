@@ -143,6 +143,7 @@ export default async function MateriasPage({
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="materia"
         />
       </div>
 

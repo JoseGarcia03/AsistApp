@@ -312,6 +312,7 @@ export default function AttendanceReportView({
               totalPages={totalPages}
               totalItems={totalCount}
               itemsPerPage={pageSize}
+              itemName="registro"
             />
           </>
         )}

@@ -148,6 +148,7 @@ export default async function GruposPage({ searchParams }: GruposPageProps) {
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="grupo"
         />
       </div>
 

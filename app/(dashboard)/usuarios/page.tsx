@@ -1,11 +1,10 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/server";
 import PageHeader from "@/components/layout/page-header";
 import { ActorLike, can } from "@/lib/permissions";
 import { Prisma, Role } from "@prisma/client";
 import { institutionScope, isSuperAdmin } from "@/lib/helpers/scope";
 import { prisma } from "@/lib/db/prisma";
+import { getActor } from "@/lib/helpers/require-session";
 import UsuariosHeaderActions from "@/features/usuarios/components/usuarios-header-actions";
 import UsuariosFilters from "@/features/usuarios/components/usuarios-filters";
 import UsuariosEmpty from "@/features/usuarios/components/usuarios-empty";
@@ -31,28 +30,28 @@ interface UsuariosPageProps {
 export default async function UsuariosPage({
   searchParams,
 }: UsuariosPageProps) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const actor = await getActor();
 
   // 1. Validación de autenticación
-  if (!session?.user) {
+  if (!actor) {
     redirect("/login");
   }
 
   // 2. Validación de permiso
-  const userRole = session.user.role as Role;
+  const userRole = actor.role;
   if (!can(userRole, "usuarios.view")) {
     redirect("/"); // o a una página de "403 - Sin permisos"
   }
 
   const userScope = {
     role: userRole,
-    institutionId: session.user.institutionId ?? null,
+    institutionId: actor.institutionId,
   };
 
   const currentUser: ActorLike = {
-    id: session.user.id,
-    role: session.user.role as Role,
-    institutionId: session.user.institutionId as string | null,
+    id: actor.id,
+    role: actor.role,
+    institutionId: actor.institutionId,
   };
 
   const params = await searchParams;
@@ -154,6 +153,7 @@ export default async function UsuariosPage({
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="usuario"
         />
       </div>
 

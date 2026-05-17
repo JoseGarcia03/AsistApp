@@ -240,6 +240,8 @@ export default async function AsignacionesPage({ searchParams }: Props) {
           totalPages={totalPages}
           totalItems={totalCount}
           itemsPerPage={PAGE_SIZE}
+          itemName="asignación"
+          itemNamePlural="asignaciones"
         />
       </div>
 

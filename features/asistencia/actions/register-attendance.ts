@@ -116,7 +116,9 @@ export async function registerAttendanceAction(
         return { success: false, error: editAccess.error ?? "No tienes permiso para editar este registro" };
       }
 
-      if (editAccess.requiresEditReason && !editReason) {
+      // TODO: UI should collect editReason for past-date edits across all roles.
+      // For now, only PROFESOR is strictly required to provide an edit reason.
+      if (editAccess.requiresEditReason && !editReason && actor.role === "PROFESOR") {
         return {
           success: false,
           error: "Debes proporcionar un motivo de edición",

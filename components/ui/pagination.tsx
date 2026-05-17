@@ -9,6 +9,8 @@ interface PaginationProps {
   totalPages: number;
   totalItems: number;
   itemsPerPage: number;
+  itemName?: string;
+  itemNamePlural?: string;
 }
 
 export default function Pagination({
@@ -16,6 +18,8 @@ export default function Pagination({
   totalPages,
   totalItems,
   itemsPerPage,
+  itemName = "resultado",
+  itemNamePlural,
 }: PaginationProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -43,7 +47,7 @@ export default function Pagination({
         <span>
           {totalItems === 0
             ? "Sin resultados"
-            : `${totalItems} ${totalItems === 1 ? "usuario" : "usuarios"}`}
+            : `${totalItems} ${totalItems === 1 ? itemName : (itemNamePlural ?? `${itemName}s`)}`}
         </span>
       </div>
     );

@@ -19,6 +19,8 @@ async function main() {
         document: "0000000001",
         role: "SUPER_ADMIN",
         emailVerified: true,
+        deletedAt: null,
+        lastLoginAt: null,
       },
     });
     console.log("✅ SUPER_ADMIN creado para testing");

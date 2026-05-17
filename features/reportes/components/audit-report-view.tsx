@@ -390,6 +390,7 @@ export default function AuditReportView({
               totalPages={totalPages}
               totalItems={totalCount}
               itemsPerPage={pageSize}
+              itemName="registro"
             />
           </>
         )}

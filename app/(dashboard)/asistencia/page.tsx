@@ -7,6 +7,8 @@ import { can } from "@/lib/permissions";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { normalizeDate } from "@/features/asistencia/attendance-validation";
+import { institutionScope } from "@/lib/helpers/scope";
+import { resolveProfessorScope } from "@/features/reportes/utils/professor-scope";
 import AsistenciaPageClient from "@/features/asistencia/components/asistencia-page-client";
 import type { SessionPanelItem } from "@/features/asistencia/types";
 
@@ -36,12 +38,13 @@ export default async function AsistenciaPage() {
   // For PROFESOR: only their own assignments
   // For ADMIN/COORD: all assignments in their institution (active school year)
   if (isTeacher) {
+    const scope = institutionScope(actor);
+    const assignmentIds = await resolveProfessorScope(actor.id, scope);
     const assignments = await prisma.assignment.findMany({
       where: {
-        teacherId: actor.id,
+        id: { in: assignmentIds },
         deletedAt: null,
         schoolYear: { active: true },
-        institutionId: actor.institutionId ?? undefined,
       },
       include: {
         subject: { select: { id: true, name: true } },

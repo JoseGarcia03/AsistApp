@@ -50,7 +50,7 @@ export const PERMISSIONS = {
   "alumnos.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "alumnos.delete": ["SUPER_ADMIN", "ADMIN"],
 
-  "matriculas.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
+  "matriculas.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR", "PROFESOR"],
   "matriculas.create": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "matriculas.edit": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "matriculas.withdraw": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
@@ -64,7 +64,7 @@ export const PERMISSIONS = {
   "reportes.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR", "PROFESOR"],
   "reportes.export": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
 
-  "usuarios.view": ["SUPER_ADMIN", "ADMIN"],
+  "usuarios.view": ["SUPER_ADMIN", "ADMIN", "COORDINADOR"],
   "usuarios.create": ["SUPER_ADMIN", "ADMIN"],
   "usuarios.create_admin": ["SUPER_ADMIN"],
   "usuarios.create_coordinador": ["SUPER_ADMIN", "ADMIN"],
@@ -147,8 +147,8 @@ export function canEditUser(actor: ActorLike, target: TargetLike): boolean {
       return true;
 
     case "COORDINADOR":
-      // COORDINADOR edita solo PROFESOR y ESTUDIANTE de su institución
-      return target.role === "PROFESOR" || target.role === "ESTUDIANTE";
+      // COORDINADOR no edita usuarios (solo ve la lista)
+      return false;
 
     case "PROFESOR":
     case "ESTUDIANTE":

@@ -7,6 +7,7 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { getActor } from "@/lib/helpers/require-session";
 import { institutionScope } from "@/lib/helpers/scope";
+import { resolveProfessorScope } from "@/features/reportes/utils/professor-scope";
 import type { FilterOption } from "@/components/forms/filter-select";
 
 export interface FilterOptionsResult {
@@ -30,15 +31,35 @@ export async function getFilterOptions(): Promise<FilterOptionsResult> {
   const scope = institutionScope(actor);
 
   const [groups, subjects, schoolYears] = await Promise.all([
-    prisma.group.findMany({
-      where: {
-        ...scope,
-        deletedAt: null,
-        active: true,
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
+    (async () => {
+      if (actor.role === "PROFESOR") {
+        const assignmentIds = await resolveProfessorScope(actor.id, scope);
+        const assignments = await prisma.assignment.findMany({
+          where: {
+            id: { in: assignmentIds },
+            deletedAt: null,
+            active: true,
+          },
+          select: {
+            group: { select: { id: true, name: true } },
+          },
+        });
+        const groupMap = new Map<string, string>();
+        for (const a of assignments) {
+          groupMap.set(a.group.id, a.group.name);
+        }
+        return Array.from(groupMap.entries()).map(([id, name]) => ({ id, name }));
+      }
+      return prisma.group.findMany({
+        where: {
+          ...scope,
+          deletedAt: null,
+          active: true,
+        },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      });
+    })(),
 
     prisma.subject.findMany({
       where: {

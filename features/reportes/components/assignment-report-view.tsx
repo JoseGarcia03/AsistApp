@@ -339,6 +339,7 @@ export default function AssignmentReportView({
               totalPages={totalPages}
               totalItems={totalCount}
               itemsPerPage={pageSize}
+              itemName="registro"
             />
           </>
         )}
