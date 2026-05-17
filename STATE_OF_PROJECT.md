@@ -9,7 +9,7 @@
 
 | Feature | Route | CRUD | UI Pages | Server Actions | Tests | Status |
 |---------|-------|------|----------|----------------|-------|--------|
-| **Dashboard** | `/dashboard` | — | Placeholder only | — | No | 🟡 Stub |
+| **Dashboard** | `/dashboard` | — | KPI Cards + Shortcuts | `getDashboardKpisAction` | No | ✅ Complete |
 | **Grupos** | `/grupos`, `/grupos/[id]` | ✅ C/R/U/D/Toggle/Delete | List, Detail (matrículas panel), Dialogs | `create`, `update`, `delete`, `toggle`, `impact` | No | ✅ Complete |
 | **Materias** | `/materias` | ✅ C/R/U/D/Toggle/Delete | List, Cards, Dialogs | `create`, `update`, `delete`, `toggle`, `impact` | No | ✅ Complete |
 | **Años Escolares** | `/anos-escolares` | ✅ C/R/U/D/Toggle/Delete | List, Cards, Dialogs | `create`, `update`, `delete`, `toggle`, `impact` | No | ✅ Complete |
@@ -20,14 +20,15 @@
 | **Instituciones** | `/instituciones` | ✅ C/R/U/D/Toggle/Delete + Register | List, Cards, Dialogs | `create`, `update`, `delete`, `toggle`, `impact`, `register` | No | ✅ Complete |
 | **Usuarios** | `/usuarios` | ✅ C/R/U/D/Toggle/Delete | List, Cards, Dialogs | `create`, `update`, `delete`, `toggle`, `impact` | No | ✅ Complete |
 | **Auth** | `/login`, `/registro` | Sign-in, Sign-up | Login page, Register page | `auth/api` handler | No | ✅ Complete |
-| **Reportes** | `/reportes` (nav) | ❌ None | ❌ None | ❌ None | No | 🔴 Missing |
-| **Configuración** | `/configuracion` (nav) | ❌ None | ❌ None | ❌ None | No | 🔴 Missing |
+| **Reportes** | `/reportes/*` | Read (tabular) | Hub + 4 sub-reportes | `getReport*` | No | ✅ Complete |
+| **Configuración** | `/configuracion` (nav) | ❌ None | ❌ None | ❌ None | No | 🔴 Missing (sidebar item disabled) |
 
 ### Key Findings
 - **10 out of 13 navigation items** have full CRUD implementations with consistent UI patterns (table + cards + dialogs + filters + skeletons + empty states).
 - **Asistencia** is the only feature with unit tests.
-- **Dashboard** is a `<div>Dashboard</div>` placeholder.
-- **Reportes** and **Configuración** exist in the sidebar but have zero implementation.
+- **Dashboard** has KPI cards (attendance, enrollments, active assignments) and role-based shortcuts.
+- **Reportes** has a hub with 4 tabular reports (Attendance, Enrollments, Assignments/Substitutes, Audit) with filters, KPIs, pagination, and CSV export.
+- **Configuración** exists in the sidebar but is disabled (no page implemented).
 
 ---
 
@@ -144,11 +145,9 @@ The required pattern is:
 
 ## 7. Known Issues / Red Flags
 
-1. **Dashboard Placeholder** (`app/(dashboard)/dashboard/page.tsx`)  
-   Returns `<div>Dashboard</div>`. No widgets, no data fetching.
+1. ~~**Dashboard Placeholder**~~ ✅ FIXED — Now renders KPI cards and role-based shortcuts.
 
-2. **Ghost Navigation Items**  
-   `/reportes` and `/configuracion` are in the sidebar but visiting them will 404.
+2. ~~**Ghost Navigation Items**~~ ✅ FIXED — `/reportes` is fully implemented; `/configuracion` is disabled in the sidebar (no 404 risk).
 
 3. **Missing Password Recovery Pages**  
    `proxy.ts` whitelists `/forgot-password` and `/reset-password`, but no routes exist.
@@ -179,9 +178,8 @@ Based on schema models with no UI and common SaaS features:
 
 ### High Priority (schema exists, UI missing)
 - **Audit Log Viewer** — `AuditLog` model is fully populated but invisible.
-- **Reportes Module** — navigation link exists; likely needs attendance reports, enrollment statistics, group summaries.
-- **Configuración Module** — navigation link exists; likely needs institution settings, branding (logo upload), user preferences.
-- **Dashboard with Real Data** — aggregate counts, recent activity, alerts.
+- **Configuración Module** — sidebar item is disabled; needs institution settings, branding (logo upload), user preferences.
+- **Dashboard Enhancements** — could add charts/graphs, recent activity feed, and alerts (currently has KPIs + shortcuts).
 
 ### Medium Priority (referenced but not built)
 - **Forgot Password / Reset Password Pages** — referenced in `proxy.ts`.
@@ -206,7 +204,7 @@ Based on schema models with no UI and common SaaS features:
 - ✅ Server actions are uniform and secure.
 - ✅ Schema is clean and fully utilized.
 - ✅ UI patterns are consistent across features.
-- 🟡 Dashboard, Reportes, and Configuración are empty.
+- 🟡 Configuración is not implemented (sidebar item disabled).
 - 🔴 Testing coverage is minimal (only asistencia).
 - 🔴 Password recovery flow is broken (pages missing).
 - 🔴 `.claude/worktrees/` should be cleaned up.

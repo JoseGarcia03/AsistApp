@@ -30,8 +30,8 @@ Orden recomendado para cambios normales: `pnpm lint` -> `pnpm exec tsc --noEmit`
 - Proteccion de rutas: `proxy.ts` en raiz (Next.js 16). No usar `middleware.ts`.
 - Matriculas: vista global en `app/(dashboard)/matriculas/page.tsx` y panel por grupo en `app/(dashboard)/grupos/[id]/page.tsx`.
 - Desde `grupos`, la accion de fila "Ver matriculas" navega al panel por grupo (`/grupos/[id]`).
-- Dashboard: `/dashboard` es un placeholder vacio; no hay KPIs renderizados aun.
-- Configuracion: `/configuracion` no tiene pagina implementada; solo existe el item de navegacion.
+- Dashboard: `/dashboard` muestra KPIs operativos (asistencia, matriculas, asignaciones activas) y shortcuts de acceso rapido por rol.
+- Configuracion: `/configuracion` no tiene pagina implementada; el item de navegacion esta deshabilitado en el sidebar (tooltip "Próximamente").
 - Capa de dominio: `features/<dominio>/actions` + `features/<dominio>/components`.
 - Shared/core: `lib/` (auth, db, permisos, helpers, schemas, hooks, constants).
 - Hook adicional fuera de `lib/`: `hooks/use-debounce.ts` (desvio temporal de convencion).

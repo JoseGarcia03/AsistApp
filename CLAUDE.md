@@ -313,6 +313,7 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 
 ### Módulos cerrados
 
+- **Dashboard**: KPIs operativos (asistencia, matrículas, asignaciones activas) + shortcuts de acceso rápido por rol.
 - **Usuarios**: vista, crear, editar, permisos, audit log, protección de rutas.
 - **Instituciones**: registro público con `REGISTRATION_CODE`, listado para SUPER_ADMIN, creación/edición/toggle interna.
 - **Grupos**: CRUD completo + toggle + soft delete con bloqueo por dependencias.
@@ -335,9 +336,9 @@ export async function createXAction(input: XCreateInput): Promise<Result> {
 
 ### Próximo módulo sugerido
 
-**Dashboard con KPIs reales**. Hoy `/dashboard` es un placeholder (`<div>Dashboard</div>`). Podría mostrar resumen operativo del día: asistencia del día, matrículas activas, alertas de suplencias, años escolares próximos a cerrar.
+**Configuración**: existe el ítem de navegación `configuracion.view` pero está deshabilitado en el sidebar (tooltip "Próximamente"). Necesita página de ajustes de institución, branding (logo upload), y preferencias de usuario.
 
-**Configuración**: existe el ítem de navegación `configuracion.view` pero no hay página ni feature implementada.
+**Dashboard Enhancements**: hoy `/dashboard` muestra KPIs operativos y shortcuts por rol. Se podría enriquecer con gráficos de tendencia, feed de actividad reciente, y alertas (años escolares próximos a cerrar, suplencias pendientes).
 
 ### Deuda técnica menor (no bloquea nada)
 
