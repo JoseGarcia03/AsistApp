@@ -206,9 +206,9 @@ export default function ReportDatePicker({
 
           {/* Días de la semana */}
           <div className="grid grid-cols-7 mb-1">
-            {DAY_NAMES.map((name) => (
+            {DAY_NAMES.map((name, i) => (
               <div
-                key={name}
+                key={`day-${i}`}
                 className="text-center text-[10px] text-[#9B9A97] font-medium py-1"
               >
                 {name}

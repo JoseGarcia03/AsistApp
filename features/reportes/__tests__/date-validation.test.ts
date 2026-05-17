@@ -68,7 +68,8 @@ describe("getDefaultDateFrom", () => {
 
 describe("getDefaultDateTo", () => {
   it("returns today in YYYY-MM-DD format", () => {
-    const today = new Date().toISOString().split("T")[0];
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     expect(getDefaultDateTo()).toBe(today);
   });
 
@@ -79,9 +80,9 @@ describe("getDefaultDateTo", () => {
 
 describe("getDefaultAuditDateFrom", () => {
   it("returns date 7 days ago in YYYY-MM-DD format", () => {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const expected = sevenDaysAgo.toISOString().split("T")[0];
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    const expected = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     expect(getDefaultAuditDateFrom()).toBe(expected);
   });
 

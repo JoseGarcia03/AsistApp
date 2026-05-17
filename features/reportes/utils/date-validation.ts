@@ -41,24 +41,32 @@ export function validateDateRange(
  */
 export function getDefaultDateFrom(): string {
   const d = new Date();
-  d.setDate(1);
-  return d.toISOString().split("T")[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}-01`;
 }
 
 /**
- * Devuelve la fecha actual en formato YYYY-MM-DD.
+ * Devuelve la fecha actual en formato YYYY-MM-DD (hora local).
  * Usado como valor por defecto para dateTo.
  */
 export function getDefaultDateTo(): string {
-  return new Date().toISOString().split("T")[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 /**
- * Devuelve la fecha de hace 7 días en formato YYYY-MM-DD.
+ * Devuelve la fecha de hace 7 días en formato YYYY-MM-DD (hora local).
  * Usado como valor por defecto para dateFrom en el reporte de auditoría.
  */
 export function getDefaultAuditDateFrom(): string {
   const d = new Date();
   d.setDate(d.getDate() - 7);
-  return d.toISOString().split("T")[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }

@@ -253,19 +253,20 @@ export default function AssignmentReportView({
         }
       >
         {/* Checkbox: incluir suplencias */}
-        <div className="flex flex-col gap-1">
-          <label className="flex items-center gap-2 text-sm">
+        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
+          <span className="text-xs font-medium text-text-secondary">
+            Suplencias
+          </span>
+          <label className="notion-input h-9 px-3 flex items-center gap-2 cursor-pointer select-none text-sm">
             <input
               type="checkbox"
               checked={includeSubsChecked}
               onChange={(e) =>
                 handleIncludeSubstitutesChange(e.target.checked)
               }
-              className="h-4 w-4 rounded border-border-default"
+              className="h-4 w-4 rounded border-border-default accent-[#37352F]"
             />
-            <span className="text-xs font-medium text-text-secondary">
-              Incluir suplencias
-            </span>
+            <span className="text-text-default">Incluir suplencias</span>
           </label>
         </div>
       </ReportFiltersBar>
