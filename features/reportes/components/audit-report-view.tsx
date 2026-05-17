@@ -20,6 +20,7 @@ import { ReportLoadingOverlay } from "@/features/reportes/components/report-load
 import type {
   AuditReportData,
 } from "@/features/reportes/actions/get-audit-report";
+import FilterSelect from "@/components/forms/filter-select";
 import type { FilterOption } from "@/components/forms/filter-select";
 
 // ─── Status options ─────────────────────────────────────────────
@@ -266,18 +267,13 @@ export default function AuditReportView({
           <label className="text-xs font-medium text-text-secondary">
             Modelo
           </label>
-          <select
+          <FilterSelect
             value={initialFilters.model ?? "all"}
-            onChange={(e) => updateFilter("model", e.target.value)}
-            className="notion-input h-9 px-3 text-sm"
-            aria-label="Filtrar por modelo"
-          >
-            {MODEL_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => updateFilter("model", v)}
+            options={MODEL_OPTIONS}
+            placeholder="Todos los modelos"
+            ariaLabel="Filtrar por modelo"
+          />
         </div>
       </ReportFiltersBar>
 
@@ -446,23 +442,60 @@ function ChangesDiffCard({
         </button>
       </div>
 
-      {parsed ? (
+      {parsed && (parsed.before || parsed.after) ? (
         <div className="space-y-2 text-xs">
-          {Object.entries(parsed).map(([field, value]) => {
-            const v =
-              typeof value === "object"
-                ? JSON.stringify(value, null, 2)
-                : String(value ?? "");
+          {(() => {
+            const before = (parsed.before as Record<string, unknown>) ?? {};
+            const after = (parsed.after as Record<string, unknown>) ?? {};
+            const allFields = Array.from(
+              new Set([...Object.keys(before), ...Object.keys(after)]),
+            );
+
             return (
-              <div key={field}>
-                <span className="font-medium text-text-default">{field}:</span>{" "}
-                <span className="text-text-secondary whitespace-pre-wrap">
-                  {v}
-                </span>
+              <div className="grid grid-cols-[1fr_1fr_1fr] gap-2">
+                <div className="font-medium text-text-secondary">Campo</div>
+                <div className="font-medium text-text-secondary">Antes</div>
+                <div className="font-medium text-text-secondary">Después</div>
+                {allFields.map((field) => {
+                  const beforeVal = before[field];
+                  const afterVal = after[field];
+                  const hasChanged =
+                    JSON.stringify(beforeVal) !== JSON.stringify(afterVal);
+
+                  return (
+                    <Fragment key={field}>
+                      <div className="font-medium text-text-default">
+                        {field}
+                      </div>
+                      <div
+                        className={
+                          hasChanged
+                            ? "text-red-600 line-through"
+                            : "text-text-secondary"
+                        }
+                      >
+                        {beforeVal !== undefined ? String(beforeVal) : "—"}
+                      </div>
+                      <div
+                        className={
+                          hasChanged
+                            ? "text-green-600 font-medium"
+                            : "text-text-secondary"
+                        }
+                      >
+                        {afterVal !== undefined ? String(afterVal) : "—"}
+                      </div>
+                    </Fragment>
+                  );
+                })}
               </div>
             );
-          })}
+          })()}
         </div>
+      ) : parsed ? (
+        <pre className="text-xs text-text-secondary whitespace-pre-wrap">
+          {JSON.stringify(parsed, null, 2)}
+        </pre>
       ) : (
         <pre className="text-xs text-text-secondary whitespace-pre-wrap">
           {changes}

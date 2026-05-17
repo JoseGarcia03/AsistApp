@@ -125,8 +125,16 @@ export default function ReportDatePicker({
     (day: number) => {
       const d = new Date(viewYear, viewMonth, day);
       const time = d.getTime();
-      if (maxDateNormalized && time > maxDateNormalized.getTime()) return true;
-      if (minDateNormalized && time < minDateNormalized.getTime()) return true;
+      if (maxDateNormalized) {
+        const max = new Date(maxDateNormalized);
+        max.setHours(23, 59, 59, 999);
+        if (time > max.getTime()) return true;
+      }
+      if (minDateNormalized) {
+        const min = new Date(minDateNormalized);
+        min.setHours(0, 0, 0, 0);
+        if (time < min.getTime()) return true;
+      }
       return false;
     },
     [viewYear, viewMonth, maxDateNormalized, minDateNormalized],

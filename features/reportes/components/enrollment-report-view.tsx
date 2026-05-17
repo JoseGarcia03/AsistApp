@@ -19,6 +19,7 @@ import { ReportLoadingOverlay } from "@/features/reportes/components/report-load
 import type {
   EnrollmentReportData,
 } from "@/features/reportes/actions/get-enrollment-report";
+import FilterSelect from "@/components/forms/filter-select";
 import type { FilterOption } from "@/components/forms/filter-select";
 
 // ─── Status options ─────────────────────────────────────────────
@@ -240,19 +241,16 @@ export default function EnrollmentReportView({
             <label className="text-xs font-medium text-text-secondary">
               Año Escolar
             </label>
-            <select
+            <FilterSelect
               value={initialFilters.schoolYearId ?? ""}
-              onChange={(e) => updateFilter("schoolYearId", e.target.value)}
-              className="notion-input h-9 px-3 text-sm"
-              aria-label="Filtrar por año escolar"
-            >
-              <option value="">Año activo</option>
-              {schoolYearOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => updateFilter("schoolYearId", v)}
+              options={[
+                { value: "", label: "Año activo" },
+                ...schoolYearOptions,
+              ]}
+              placeholder="Año activo"
+              ariaLabel="Filtrar por año escolar"
+            />
           </div>
         )}
       </ReportFiltersBar>

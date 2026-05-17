@@ -71,10 +71,10 @@ export default function ReportFiltersBar({
   exportButton,
   showDateRange = true,
 }: ReportFiltersBarProps) {
-  const todayStr = useMemo(
-    () => new Date().toISOString().split("T")[0],
-    [],
-  );
+  const todayStr = useMemo(() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  }, []);
 
   return (
     <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-end">
