@@ -1,0 +1,369 @@
+// features/reportes/components/enrollment-report-view.tsx
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { UserCheck } from "lucide-react";
+import { can } from "@/lib/permissions";
+import type { Role } from "@prisma/client";
+import { exportToCsv } from "@/features/reportes/utils/export-csv";
+import { getEnrollmentReportAction } from "@/features/reportes/actions/get-enrollment-report";
+import { exportEnrollmentCsvAction } from "@/features/reportes/actions/export-enrollment-csv";
+import { KpiCardGrid } from "@/features/reportes/components/report-kpi-card";
+import ReportFiltersBar from "@/features/reportes/components/report-filters-bar";
+import Pagination from "@/components/ui/pagination";
+import EmptyState from "@/components/ui/empty-state";
+import { feedback } from "@/lib/helpers/feedback-toast";
+import type {
+  EnrollmentReportData,
+} from "@/features/reportes/actions/get-enrollment-report";
+import type { FilterOption } from "@/components/forms/filter-select";
+
+// ─── Status options ─────────────────────────────────────────────
+
+const STATUS_OPTIONS: FilterOption[] = [
+  { value: "all", label: "Todos los estados" },
+  { value: "ACTIVE", label: "Activa" },
+  { value: "WITHDRAWN", label: "Retirada" },
+  { value: "TRANSFERRED", label: "Transferida" },
+  { value: "PROMOTED", label: "Promovida" },
+  { value: "REPEATED", label: "Repitente" },
+  { value: "GRADUATED", label: "Graduado" },
+];
+
+// ─── Props ──────────────────────────────────────────────────────
+
+interface EnrollmentReportViewProps {
+  filters: {
+    schoolYearId?: string;
+    groupId?: string;
+    status?: string;
+    page: number;
+    pageSize: number;
+  };
+  userRole: Role;
+}
+
+// ─── Component ──────────────────────────────────────────────────
+
+/**
+ * View cliente del reporte de matrículas.
+ *
+ * Responsabilidades:
+ * - Renderiza KPI cards con totales y porcentajes por estado
+ * - Renderiza barra de filtros (año escolar, grupo, estado)
+ * - Renderiza tabla paginada con los registros
+ * - Botón de export CSV (gated por permiso reportes.export)
+ * - Sincroniza filtros con URL searchParams
+ */
+export default function EnrollmentReportView({
+  filters: initialFilters,
+  userRole,
+}: EnrollmentReportViewProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [data, setData] = useState<EnrollmentReportData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [groupOptions, setGroupOptions] = useState<FilterOption[]>([]);
+  const [schoolYearOptions, setSchoolYearOptions] = useState<FilterOption[]>([]);
+
+  // ─── Funciones de carga (declaradas antes de useEffect) ──
+  async function loadReport() {
+    setLoading(true);
+    setError(null);
+
+    const result = await getEnrollmentReportAction({
+      schoolYearId: initialFilters.schoolYearId,
+      groupId: initialFilters.groupId,
+      status: initialFilters.status,
+      page: initialFilters.page,
+      pageSize: initialFilters.pageSize,
+    });
+
+    if (!result.success) {
+      setError(result.error);
+      setLoading(false);
+      return;
+    }
+
+    setData(result.data);
+    setLoading(false);
+  }
+
+  async function loadFilterOptions() {
+    try {
+      const { getFilterOptions } = await import(
+        "@/features/reportes/utils/filter-options"
+      );
+      const options = await getFilterOptions();
+      setGroupOptions(options.groups);
+      setSchoolYearOptions(options.schoolYears);
+    } catch {
+      // Si falla, los filtros simplemente no tienen opciones precargadas
+    }
+  }
+
+  // ─── Cargar datos iniciales ───────────────────────────
+  useEffect(() => {
+    loadFilterOptions();
+  }, []);
+
+  // ─── Cargar datos del reporte ─────────────────────────
+  useEffect(() => {
+    loadReport();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    initialFilters.schoolYearId,
+    initialFilters.groupId,
+    initialFilters.status,
+    initialFilters.page,
+  ]);
+
+  // ─── Handlers de filtros ──────────────────────────────
+  const updateFilter = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (!value || value === "all") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+      params.delete("page");
+      router.push(`${pathname}?${params.toString()}`);
+    },
+    [router, pathname, searchParams],
+  );
+
+  // ─── Export CSV ────────────────────────────────────────
+  async function handleExport() {
+    if (!can(userRole, "reportes.export")) {
+      feedback.error("No tienes permiso para exportar reportes");
+      return;
+    }
+
+    feedback.loading("Generando exportación...");
+
+    const result = await exportEnrollmentCsvAction({
+      schoolYearId: initialFilters.schoolYearId,
+      groupId: initialFilters.groupId,
+      status: initialFilters.status,
+    });
+
+    if (!result.success) {
+      feedback.dismiss();
+      feedback.error(result.error);
+      return;
+    }
+
+    if (result.data.csvRows.length === 0) {
+      feedback.dismiss();
+      feedback.warning("No hay datos para exportar con los filtros actuales");
+      return;
+    }
+
+    exportToCsv(
+      result.data.csvRows,
+      [
+        { key: "Estudiante", label: "Estudiante" },
+        { key: "Documento", label: "Documento" },
+        { key: "Grupo", label: "Grupo" },
+        { key: "Año Escolar", label: "Año Escolar" },
+        { key: "Estado", label: "Estado" },
+        { key: "Fecha Matrícula", label: "Fecha Matrícula" },
+        { key: "Última Actualización", label: "Última Actualización" },
+      ],
+      `reporte-matriculas-${initialFilters.schoolYearId ?? "activo"}.csv`,
+    );
+
+    feedback.dismiss();
+    feedback.success("Exportación completada");
+  }
+
+  // ─── Estados ──────────────────────────────────────────
+  if (error) {
+    return (
+      <EmptyState
+        icon={UserCheck}
+        title="Error al cargar reporte"
+        description={error}
+      />
+    );
+  }
+
+  if (loading && !data) {
+    return <LoadingSkeleton />;
+  }
+
+  const kpis = data?.kpis ?? [];
+  const rows = data?.rows ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const totalPages = data?.totalPages ?? 0;
+  const currentPage = data?.page ?? 1;
+  const pageSize = data?.pageSize ?? 20;
+
+  const canExport = can(userRole, "reportes.export");
+
+  return (
+    <div className="flex flex-col gap-4 p-4 sm:p-0">
+      {/* KPIs */}
+      <KpiCardGrid items={kpis} />
+
+      {/* Filtros */}
+      <ReportFiltersBar
+        showDateRange={false}
+        groupOptions={groupOptions}
+        groupValue={initialFilters.groupId ?? ""}
+        onGroupChange={(v) => updateFilter("groupId", v)}
+        statusOptions={STATUS_OPTIONS}
+        statusValue={initialFilters.status ?? "all"}
+        onStatusChange={(v) => updateFilter("status", v)}
+        exportButton={
+          canExport ? (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={loading}
+              className="notion-btn h-9 px-4 text-sm"
+              aria-label="Exportar a CSV"
+            >
+              Exportar CSV
+            </button>
+          ) : undefined
+        }
+      >
+        {/* Filtro de año escolar */}
+        {schoolYearOptions.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-text-secondary">
+              Año Escolar
+            </label>
+            <select
+              value={initialFilters.schoolYearId ?? ""}
+              onChange={(e) => updateFilter("schoolYearId", e.target.value)}
+              className="notion-input h-9 px-3 text-sm"
+              aria-label="Filtrar por año escolar"
+            >
+              <option value="">Año activo</option>
+              {schoolYearOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </ReportFiltersBar>
+
+      {/* Tabla */}
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={UserCheck}
+          title="Sin datos de matrículas"
+          description="No se encontraron matrículas para los filtros seleccionados."
+        />
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-lg border border-border-default">
+            <table className="notion-table min-w-full text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" className="text-left">Estudiante</th>
+                  <th scope="col" className="text-left">Documento</th>
+                  <th scope="col" className="text-left">Grupo</th>
+                  <th scope="col" className="text-left">Año Escolar</th>
+                  <th scope="col" className="text-left">Estado</th>
+                  <th scope="col" className="text-left">Fecha Matrícula</th>
+                  <th scope="col" className="text-left">Última Actualización</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="font-medium">{row.studentName}</td>
+                    <td className="text-text-secondary">{row.document}</td>
+                    <td>{row.groupName}</td>
+                    <td>{row.schoolYearName}</td>
+                    <td>
+                      <EnrollmentStatusBadge status={row.status as string} />
+                    </td>
+                    <td className="whitespace-nowrap text-text-secondary">
+                      {formatDate(row.enrollmentDate)}
+                    </td>
+                    <td className="whitespace-nowrap text-text-secondary">
+                      {formatDate(row.lastUpdate)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Paginación */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            itemsPerPage={pageSize}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Sub-components ─────────────────────────────────────────────
+
+function EnrollmentStatusBadge({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    ACTIVE: "bg-green-50 text-green-700 border-green-200",
+    WITHDRAWN: "bg-red-50 text-red-700 border-red-200",
+    TRANSFERRED: "bg-amber-50 text-amber-700 border-amber-200",
+    PROMOTED: "bg-blue-50 text-blue-700 border-blue-200",
+    REPEATED: "bg-orange-50 text-orange-700 border-orange-200",
+    GRADUATED: "bg-purple-50 text-purple-700 border-purple-200",
+  };
+
+  const labels: Record<string, string> = {
+    ACTIVE: "Activa",
+    WITHDRAWN: "Retirada",
+    TRANSFERRED: "Transferida",
+    PROMOTED: "Promovida",
+    REPEATED: "Repitente",
+    GRADUATED: "Graduado",
+  };
+
+  return (
+    <span
+      className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+        styles[status] ?? "bg-gray-50 text-gray-700 border-gray-200"
+      }`}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+function formatDate(d: Date | string): string {
+  const date = typeof d === "string" ? new Date(d) : d;
+  return date.toLocaleDateString("es-CO", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div
+          key={i}
+          className="h-10 rounded-lg bg-bg-subtle animate-pulse"
+        />
+      ))}
+    </div>
+  );
+}

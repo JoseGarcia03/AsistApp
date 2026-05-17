@@ -41,18 +41,18 @@ Chain strategy: stacked-to-main
 
 ## Phase 3: Asistencia Report
 
-- [ ] 3.1 Create `features/reportes/actions/get-attendance-report.ts` — server action: actor → `can("reportes.view")` → validate filters (31-day limit) → institutionScope → query Attendance with Group/Subject/Student includes → return paginated rows + KPI counts.
-- [ ] 3.2 Create `features/reportes/actions/export-attendance-csv.ts` — server action: same auth + scope → query all matching rows → call `exportToCsv` → return Blob/download.
-- [ ] 3.3 Create `app/(dashboard)/reportes/asistencia/page.tsx` — Server Component: read searchParams, call action, pass data to client view.
-- [ ] 3.4 Create `features/reportes/components/attendance-report-view.tsx` — client: filters bar (groupId, subjectId, dateRange, status), KPI cards, paginated table, export button (gated by `reportes.export`), sort controls.
-- [ ] 3.5 Handle PROFESOR dual scope in 3.1: filter by `assignment.teacherId = actor.id` OR `group.directorId = actor.id` via two queries merged in memory.
+- [x] 3.1 Create `features/reportes/actions/get-attendance-report.ts` — server action with PROFESOR dual scope, date validation (31-day limit), paginated rows + KPI counts.
+- [x] 3.2 Create `features/reportes/actions/export-attendance-csv.ts` — server action exporting all matching rows as CSV data (requires `reportes.export`).
+- [x] 3.3 Create `app/(dashboard)/reportes/asistencia/page.tsx` — Server Component: validates sesión+permiso, reads searchParams, renders view with role as prop.
+- [x] 3.4 Create `features/reportes/components/attendance-report-view.tsx` — client: filters (groupId, subjectId, dateRange, status), KPI cards, paginated table, export button (gated by `reportes.export`), status badges.
+- [x] 3.5 PROFESOR dual scope in `get-attendance-report.ts`: two queries (teacherAssignments + directedGroups) merged via shared `resolveProfessorScope` util.
 
 ## Phase 4: Matriculas Report
 
-- [ ] 4.1 Create `features/reportes/actions/get-enrollment-report.ts` — server action: actor → `can("reportes.view")` → validate → resolve active schoolYear default → institutionScope → query Enrollment with Student/Group/SchoolYear includes → paginated + KPIs.
-- [ ] 4.2 Create `features/reportes/actions/export-enrollment-csv.ts` — server action: auth + scope → query all → `exportToCsv` → download.
-- [ ] 4.3 Create `app/(dashboard)/reportes/matriculas/page.tsx` — Server Component: searchParams → action → client view.
-- [ ] 4.4 Create `features/reportes/components/enrollment-report-view.tsx` — client: filters (schoolYearId, groupId, status), KPI cards, table, export button, sort by student name.
+- [x] 4.1 Create `features/reportes/actions/get-enrollment-report.ts` — server action with active schoolYear fallback, institutionScope, groupBy status KPIs, paginated rows.
+- [x] 4.2 Create `features/reportes/actions/export-enrollment-csv.ts` — server action exporting all matching rows as CSV data (requires `reportes.export`).
+- [x] 4.3 Create `app/(dashboard)/reportes/matriculas/page.tsx` — Server Component: validates sesión+permiso, reads searchParams, renders view with role as prop.
+- [x] 4.4 Create `features/reportes/components/enrollment-report-view.tsx` — client: filters (schoolYearId, groupId, status), KPI cards, paginated table, export button (gated by `reportes.export`), enrollment status badges.
 
 ## Phase 5: Asignaciones Report
 
@@ -70,8 +70,8 @@ Chain strategy: stacked-to-main
 
 ## Phase 7: Integration / Wiring
 
-- [ ] 7.1 Verify sidebar navigation: confirm `/reportes` link in `lib/constants/navigation.ts` uses `reportes.view` permission (already present, no change needed).
-- [ ] 7.2 Add `reportes.view` to `proxy.ts` allowed routes if not already covered by dashboard layout auth pattern.
+- [x] 7.1 Verify sidebar navigation: confirmed `/reportes` link exists in `lib/constants/navigation.ts` with `reportes.view` permission.
+- [x] 7.2 Proxy verification: `proxy.ts` only checks auth cookie, not permissions. No changes needed.
 - [ ] 7.3 Ensure all report pages use `useDialogParam` pattern for any filter dialogs (if applicable) and reset state on open.
 
 ## Phase 8: Testing / Verification
