@@ -242,10 +242,10 @@ export default function EnrollmentReportView({
               Año Escolar
             </label>
             <FilterSelect
-              value={initialFilters.schoolYearId ?? ""}
-              onChange={(v) => updateFilter("schoolYearId", v)}
+              value={initialFilters.schoolYearId ?? "all"}
+              onChange={(v) => updateFilter("schoolYearId", v === "all" ? "" : v)}
               options={[
-                { value: "", label: "Año activo" },
+                { value: "all", label: "Año activo" },
                 ...schoolYearOptions,
               ]}
               placeholder="Año activo"
