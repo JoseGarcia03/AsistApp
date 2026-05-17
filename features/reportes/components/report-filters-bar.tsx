@@ -71,9 +71,9 @@ export default function ReportFiltersBar({
   showDateRange = true,
 }: ReportFiltersBarProps) {
   return (
-    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-end">
       {institutionOptions && onInstitutionChange && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
           <label className="text-xs font-medium text-text-secondary">
             Institución
           </label>
@@ -88,7 +88,7 @@ export default function ReportFiltersBar({
       )}
 
       {groupOptions && onGroupChange && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
           <label className="text-xs font-medium text-text-secondary">
             Grupo
           </label>
@@ -103,7 +103,7 @@ export default function ReportFiltersBar({
       )}
 
       {subjectOptions && onSubjectChange && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
           <label className="text-xs font-medium text-text-secondary">
             Materia
           </label>
@@ -118,7 +118,7 @@ export default function ReportFiltersBar({
       )}
 
       {statusOptions && onStatusChange && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
           <label className="text-xs font-medium text-text-secondary">
             Estado
           </label>
@@ -134,7 +134,7 @@ export default function ReportFiltersBar({
 
       {showDateRange && (
         <>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
             <label
               htmlFor="filter-date-from"
               className="text-xs font-medium text-text-secondary"
@@ -151,7 +151,7 @@ export default function ReportFiltersBar({
             />
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 lg:min-w-[180px] lg:flex-1">
             <label
               htmlFor="filter-date-to"
               className="text-xs font-medium text-text-secondary"

@@ -1,7 +1,7 @@
 // features/reportes/components/audit-report-view.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ShieldAlert, ChevronDown, ChevronRight } from "lucide-react";
 import { can } from "@/lib/permissions";
@@ -306,7 +306,7 @@ export default function AuditReportView({
         />
       ) : (
         <>
-          <div id="report-table" className="rounded-lg border border-border-default">
+          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
             <table className="notion-table">
               <thead>
                 <tr>
@@ -321,8 +321,8 @@ export default function AuditReportView({
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <>
-                    <tr key={`row-${idx}`} className="group">
+                  <Fragment key={idx}>
+                    <tr className="group">
                       <td className="text-center">
                         {row.changes && row.changes !== "null" &&
                          row.changes !== "undefined" ? (
@@ -360,7 +360,7 @@ export default function AuditReportView({
                       </td>
                     </tr>
                     {expandedRows.has(idx) && row.changes && (
-                      <tr key={`diff-${idx}`}>
+                      <tr>
                         <td colSpan={7} className="bg-bg-subtle p-0">
                           <ChangesDiffCard
                             changes={row.changes}
@@ -369,7 +369,7 @@ export default function AuditReportView({
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

@@ -258,7 +258,7 @@ export default function AttendanceReportView({
         />
       ) : (
         <>
-          <div id="report-table" className="rounded-lg border border-border-default">
+          <div id="report-table" className="overflow-x-auto rounded-lg border border-border-default">
             <table className="notion-table">
               <thead>
                 <tr>
